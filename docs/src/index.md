@@ -43,13 +43,18 @@ CategoricalDecisionAnalysis
 
 ## Installation
 
-The ecosystem packages are not registered. Clone this package beside `DecisionAnalysis.jl`
-and `FiniteKernels.jl`, which it finds through `[sources]` paths; the other ecosystem
-packages are fetched from GitHub.
+The ecosystem packages are not registered; they are resolved through GitHub URL `[sources]`
+entries (Julia ≥ 1.13), so one command installs the package:
+
+```julia
+using Pkg
+Pkg.add(url="https://github.com/ecorecipes/CategoricalDecisionAnalysis.jl")
+```
+
+To work on the package, clone it and run the test suite (only the Lean project in `proofs/`
+needs `DecisionAnalysis.jl` and `FiniteKernels.jl` cloned beside it):
 
 ```sh
-git clone https://github.com/ecorecipes/FiniteKernels.jl
-git clone https://github.com/ecorecipes/DecisionAnalysis.jl
 git clone https://github.com/ecorecipes/CategoricalDecisionAnalysis.jl
 cd CategoricalDecisionAnalysis.jl
 julia --project -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
