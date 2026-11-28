@@ -36,6 +36,10 @@ that asserts the same property on random finite inputs.
 | `policyValue_le_dual`, `policy_certificate_sound`, `Certificate.RawPolicy.accepts_sound` | [`export_policy_certificate`](@ref) | `test_certificates.jl`, "policy certificate" and the Lean round trip |
 | `Certificate.RawFidelity.accepts_sound` | [`export_fidelity_chain_certificate`](@ref) | `test_certificates.jl`, "fidelity-chain certificate" and the Lean round trip |
 | `effectPullback_id`, `effectPullback_comp`, `effectPullback_tensor` | [`evaluate`](@ref evaluate(::DecisionPipeline)) with `compose`, `otimes` and [`identity_pipeline`](@ref) | `test_pipelines.jl`, "evaluation is compositional" |
+| `smoothAmbiguityMap_bounds`, `smoothAmbiguityMap_mono`, `smoothAmbiguityMap_add_const`, `smoothAmbiguityMap_const`, `smoothAmbiguityMap_concave` | [`SmoothAmbiguityMap`](@ref), [`structure_map`](@ref), `backward_induction_class = :nested` | `test_monads.jl`, "SmoothAmbiguityMap" |
+| `smoothAmbiguityMap_depends_on_generators`, `smoothAmbiguityMap_credalComp_ne_nested` | [`SmoothAmbiguityMap`](@ref): generator sensitivity and `is_algebra = false` | `test_monads.jl`, "SmoothAmbiguityMap: Lean counterexamples" |
+| `prune_redundant_lowerExpectation` | [`prune_generators`](@ref) on [`CredalHull`](@ref) | `test_monads.jl`, "prune_generators" |
+| `stochasticDominance_order2_subset_order1`, `stochasticDominance_order1_nonempty`, `stochasticDominance_order2_nonempty` | [`rule_selection`](@ref) for `StochasticDominance` | `test_selection.jl`, "StochasticDominance" |
 
 ## Where the Julia definitions differ from the Lean ones
 

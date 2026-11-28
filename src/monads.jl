@@ -736,8 +736,10 @@ of distributions on the reals (the structure map of DecisionAnalysis's `SmoothAm
 [`CredalHull`](@ref) and `μ` are second-order prior weights (uniform by default).
 
 With a real ambiguity-aversion parameter `η`, `ϕ(x) = -exp(-η x)` (evaluated with a
-shift-invariant log-sum-exp, collapsing to the weighted mean at `η = 0`). A structure map
-of the [`CredalMonad`](@ref) that is **not** an Eilenberg-Moore algebra in general.
+shift-invariant log-sum-exp, collapsing to the weighted mean at `η = 0`). A monotone,
+concave structure map of the [`CredalMonad`](@ref) that is **not** an Eilenberg-Moore
+algebra in general (Lean `smoothAmbiguityMap_mono`, `smoothAmbiguityMap_concave`,
+`smoothAmbiguityMap_depends_on_generators`, `smoothAmbiguityMap_credalComp_ne_nested`).
 """
 struct SmoothAmbiguityMap{F,G,W} <: StructureMap
     phi::F

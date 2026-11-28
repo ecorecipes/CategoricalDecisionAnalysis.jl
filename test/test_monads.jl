@@ -368,4 +368,32 @@
         @test monad_bind(D, a, x -> monad_map(D, y -> (x, y), b)) ==
               monad_bind(D, b, y -> monad_map(D, x -> (x, y), a))
     end
+
+    @testset "SmoothAmbiguityMap: Lean counterexamples" begin
+        # Mirrors `CategoricalDecisionAnalysisProofs/Finite/SmoothAmbiguity.lean`:
+        #   smoothAmbiguityMap_depends_on_generators, smoothAmbiguityMap_credalComp_ne_nested
+        d0 = FiniteDistribution([0, 2], [1 // 1, 0 // 1])
+        d2 = FiniteDistribution([0, 2], [0 // 1, 1 // 1])
+        dmid = FiniteDistribution([0, 2], [1 // 2, 1 // 2])
+        c2 = CredalHull([d0, d2])
+        c3 = CredalHull([d0, d2, dmid])
+        @test same_hull(c2, c3)
+        @test LowerExpectationAlgebra()(c2) == LowerExpectationAlgebra()(c3) == 0
+        s = SmoothAmbiguityMap(1.0)
+        @test !is_algebra(s)
+        @test backward_induction_class(s) === :nested
+        # Adding the redundant midpoint strictly raises uniform SmoothAmbiguityMap(1).
+        @test isapprox(s(c2), -log((1 + exp(-2)) / 2); atol=1e-12)
+        @test isapprox(s(c3), -log((1 + exp(-1) + exp(-2)) / 3); atol=1e-12)
+        @test s(c2) < s(c3)
+        # Failure of the credal-monad multiplication law: two-stage nested < flat credalComp.
+        stage1 = CredalHull([FiniteDistribution([:y0, :y1], [1 // 2, 1 // 2])])
+        stage2(y) = y === :y0 ? CredalHull([d0]) : CredalHull([d0, d2])
+        flat_hull = monad_bind(C, stage1, stage2)
+        nested_val = s(monad_map(C, y -> s(stage2(y)), stage1))
+        flat_val = s(flat_hull)
+        @test isapprox(nested_val, -0.5 * log((1 + exp(-2)) / 2); atol=1e-12)
+        @test isapprox(flat_val, -log((1 + exp(-1)) / 2); atol=1e-12)
+        @test nested_val < flat_val
+    end
 end
