@@ -590,54 +590,193 @@ function _check_disjoint(operation, p::DecisionPipeline, q::DecisionPipeline, sh
     return nothing
 end
 
-function compose(p::DecisionPipeline, q::DecisionPipeline)
-    codom(p) == dom(q) || throw(WireMismatchError(:compose, nothing, codom(p), dom(q)))
-    _check_disjoint(:compose, p, q, p.outputs)
-    ev = PipelineEvent(:compose, :pipeline, copy(p.outputs);
-                       note="inputs=$(p.inputs), outputs=$(q.outputs)")
-    hist = vcat(p.history, q.history, [ev])
-    return _glue([p, q], p.inputs, q.outputs; history=hist)
-end
-function compose(p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
-                 rs::DecisionPipeline...)
-    return compose(compose(p, q), r, rs...)
+function _fresh_symbol(base::Symbol, used::Set{Symbol}, start::Int)
+    k = start
+    cand = Symbol(base, :_, k)
+    while cand in used
+        k += 1
+        cand = Symbol(base, :_, k)
+    end
+    push!(used, cand)
+    return cand
 end
 
-function otimes(p::DecisionPipeline, q::DecisionPipeline)
-    _check_disjoint(:otimes, p, q, Symbol[])
-    ins = vcat(p.inputs, q.inputs)
-    outs = vcat(p.outputs, q.outputs)
+function _alpha_rename_for_compose(p::DecisionPipeline, q::DecisionPipeline)
+    shared = Set(p.outputs)
+    p_outer = Set(p.inputs)
+    q_outer = Set(q.outputs)
+    outer_clash = intersect(setdiff(p_outer, shared), setdiff(q_outer, shared))
+    isempty(outer_clash) ||
+        throw(PipelineStructureError("`compose`: outer interface wires " *
+                                     "$(collect(outer_clash)) appear on both pipelines " *
+                                     "outside the shared interface; rename one side (`rename_wires`)"))
+
+    p_boxes = Symbol[s.name for s in _specs(p)]
+    q_boxes = Symbol[s.name for s in _specs(q)]
+    p_wires = Symbol[a.name for a in _axes(p)]
+    q_wires = Symbol[a.name for a in _axes(q)]
+
+    used_boxes = union(Set(p_boxes), Set(q_boxes))
+    used_wires = union(Set(p_wires), Set(q_wires))
+
+    p_box_ren = Pair{Symbol,Symbol}[]
+    q_box_ren = Pair{Symbol,Symbol}[]
+    for b in intersect(p_boxes, q_boxes)
+        push!(p_box_ren, b => _fresh_symbol(b, used_boxes, 1))
+        push!(q_box_ren, b => _fresh_symbol(b, used_boxes, 2))
+    end
+
+    p_wire_ren = Pair{Symbol,Symbol}[]
+    q_wire_ren = Pair{Symbol,Symbol}[]
+    for w in setdiff(intersect(p_wires, q_wires), shared)
+        if w in p_outer
+            push!(q_wire_ren, w => _fresh_symbol(w, used_wires, 2))
+        elseif w in q_outer
+            push!(p_wire_ren, w => _fresh_symbol(w, used_wires, 1))
+        else
+            push!(p_wire_ren, w => _fresh_symbol(w, used_wires, 1))
+            push!(q_wire_ren, w => _fresh_symbol(w, used_wires, 2))
+        end
+    end
+
+    p′ = isempty(p_wire_ren) ? p : rename_wires(p, p_wire_ren...)
+    p′ = isempty(p_box_ren) ? p′ : rename_boxes(p′, p_box_ren...)
+    q′ = isempty(q_wire_ren) ? q : rename_wires(q, q_wire_ren...)
+    q′ = isempty(q_box_ren) ? q′ : rename_boxes(q′, q_box_ren...)
+    return p′, q′
+end
+
+function _alpha_rename_for_otimes(p::DecisionPipeline, q::DecisionPipeline)
+    p_iface = union(Set(p.inputs), Set(p.outputs))
+    q_iface = union(Set(q.inputs), Set(q.outputs))
+    iface_clash = intersect(p_iface, q_iface)
+    isempty(iface_clash) ||
+        throw(PipelineStructureError("`otimes`: both pipelines have interface wires named " *
+                                     "$(collect(iface_clash)); rename one side (`rename_wires`)"))
+
+    p_boxes = Symbol[s.name for s in _specs(p)]
+    q_boxes = Symbol[s.name for s in _specs(q)]
+    p_wires = Symbol[a.name for a in _axes(p)]
+    q_wires = Symbol[a.name for a in _axes(q)]
+
+    used_boxes = union(Set(p_boxes), Set(q_boxes))
+    used_wires = union(Set(p_wires), Set(q_wires))
+
+    p_box_ren = Pair{Symbol,Symbol}[]
+    q_box_ren = Pair{Symbol,Symbol}[]
+    for b in intersect(p_boxes, q_boxes)
+        push!(p_box_ren, b => _fresh_symbol(b, used_boxes, 1))
+        push!(q_box_ren, b => _fresh_symbol(b, used_boxes, 2))
+    end
+
+    p_wire_ren = Pair{Symbol,Symbol}[]
+    q_wire_ren = Pair{Symbol,Symbol}[]
+    for w in intersect(p_wires, q_wires)
+        if w in p_iface
+            push!(q_wire_ren, w => _fresh_symbol(w, used_wires, 2))
+        elseif w in q_iface
+            push!(p_wire_ren, w => _fresh_symbol(w, used_wires, 1))
+        else
+            push!(p_wire_ren, w => _fresh_symbol(w, used_wires, 1))
+            push!(q_wire_ren, w => _fresh_symbol(w, used_wires, 2))
+        end
+    end
+
+    p′ = isempty(p_wire_ren) ? p : rename_wires(p, p_wire_ren...)
+    p′ = isempty(p_box_ren) ? p′ : rename_boxes(p′, p_box_ren...)
+    q′ = isempty(q_wire_ren) ? q : rename_wires(q, q_wire_ren...)
+    q′ = isempty(q_box_ren) ? q′ : rename_boxes(q′, q_box_ren...)
+    return p′, q′
+end
+
+function compose(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool=true)
+    codom(p) == dom(q) || throw(WireMismatchError(:compose, nothing, codom(p), dom(q)))
+    p′, q′ = if alpha_rename
+        _alpha_rename_for_compose(p, q)
+    else
+        _check_disjoint(:compose, p, q, p.outputs)
+        (p, q)
+    end
+    # Genuine Catlab ACSet pushout along the shared interface wire foot S.
+    S = PipelineGraph{Symbol,Vector{Symbol}}()
+    for w in p′.outputs
+        add_part!(S, :Wire; wire_name=w, wire_labels=copy(_axis(p′, w).labels))
+    end
+    wp = Int[_wire_index(p′, w) for w in p′.outputs]
+    wq = Int[_wire_index(q′, w) for w in q′.inputs]
+    fp = ACSetTransformation((Wire=wp, Box=Int[], InPort=Int[], OutPort=Int[]), S, p′.graph)
+    fq = ACSetTransformation((Wire=wq, Box=Int[], InPort=Int[], OutPort=Int[]), S, q′.graph)
+    po = pushout[infer_acset_cat(p′.graph)](fp, fq)
+    g = apex(po)
+    tables = merge(p′.tables, q′.tables)
+    errors = merge(p′.errors, q′.errors)
+    ev = PipelineEvent(:compose, :pipeline, copy(p.outputs);
+                       note="inputs=$(p′.inputs), outputs=$(q′.outputs)")
+    hist = vcat(p.history, q.history, [ev])
+    res = _pipeline(g, tables, errors, copy(p′.inputs), copy(q′.outputs), hist)
+    _topological(_specs(res))
+    return res
+end
+function compose(p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
+                 rs::DecisionPipeline...; alpha_rename::Bool=true)
+    return compose(compose(p, q; alpha_rename), r, rs...; alpha_rename)
+end
+
+function otimes(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool=true)
+    p′, q′ = if alpha_rename
+        _alpha_rename_for_otimes(p, q)
+    else
+        _check_disjoint(:otimes, p, q, Symbol[])
+        (p, q)
+    end
+    # Genuine Catlab ACSet coproduct (disjoint union) on PipelineGraph.
+    cp = coproduct[infer_acset_cat(p′.graph)](p′.graph, q′.graph)
+    g = apex(cp)
+    tables = merge(p′.tables, q′.tables)
+    errors = merge(p′.errors, q′.errors)
+    ins = vcat(p′.inputs, q′.inputs)
+    outs = vcat(p′.outputs, q′.outputs)
     ev = PipelineEvent(:otimes, :pipeline, copy(ins); note="outputs=$outs")
     hist = vcat(p.history, q.history, [ev])
-    return _glue([p, q], ins, outs; history=hist)
+    return _pipeline(g, tables, errors, ins, outs, hist)
 end
 function otimes(p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
-                rs::DecisionPipeline...)
-    return otimes(otimes(p, q), r, rs...)
+                rs::DecisionPipeline...; alpha_rename::Bool=true)
+    return otimes(otimes(p, q; alpha_rename), r, rs...; alpha_rename)
 end
 
 @doc """
-    compose(p::DecisionPipeline, q::DecisionPipeline, rs...) -> DecisionPipeline
+    compose(p::DecisionPipeline, q::DecisionPipeline, rs...; alpha_rename=true) -> DecisionPipeline
     compose(a::ValuedKernel, b::ValuedKernel, cs...) -> ValuedKernel
+    compose(f::PipelineMorphism, g::PipelineMorphism, hs...) -> PipelineMorphism
+    compose(k1::GradedCredalKernel, k2::GradedCredalKernel, ks...) -> GradedCredalKernel
 
 Sequential composition in diagrammatic order (first `p`, then `q`), a method of
-Catlab's `compose`. For pipelines, the outputs of `p` must be the inputs of `q`, the
-same wires in the same order ([`WireMismatchError`](@ref)); they are joined, and
-apart from them the two pipelines must share no wire or box name
-([`PipelineStructureError`](@ref); see [`rename_wires`](@ref)). For valued kernels
-it is the expectation-semiring composition `(K₁K₂, W₁K₂ + K₁W₂)`.
+Catlab's `compose`. For pipelines, computes the Catlab ACSet pushout
+(`Catlab.CategoricalAlgebra.pushout`) of `p.graph` and `q.graph` along their shared
+interface wires `codom(p) == dom(q)` ([`WireMismatchError`](@ref)). With
+`alpha_rename = true` (the default), colliding internal box or wire names are automatically
+α-renamed (`name_1`, `name_2`) while preserving all interface wires, error budgets, and
+`PipelineEvent` history; pass `alpha_rename = false` to reject internal collisions with
+[`PipelineStructureError`](@ref). Colliding non-shared outer interface wires always throw
+[`PipelineStructureError`](@ref). For valued kernels it is the expectation-semiring
+composition `(K₁K₂, W₁K₂ + K₁W₂)`.
 
 Evaluation is compositional: `evaluate(compose(p, q)) == compose(evaluate(p),
 evaluate(q))` for pipelines whose policies are bound.
 """ compose(::DecisionPipeline, ::DecisionPipeline)
 
 @doc """
-    otimes(p::DecisionPipeline, q::DecisionPipeline, rs...) -> DecisionPipeline
+    otimes(p::DecisionPipeline, q::DecisionPipeline, rs...; alpha_rename=true) -> DecisionPipeline
     otimes(a::ValuedKernel, b::ValuedKernel, cs...) -> ValuedKernel
+    otimes(k1::GradedCredalKernel, k2::GradedCredalKernel, ks...) -> GradedCredalKernel
 
-Parallel composition, a method of Catlab's `otimes`: the two pipelines side by side,
-with no wire or box name in common. For valued kernels it is
-`(K₁ ⊗ K₂, W₁ ⊗ K₂ + K₁ ⊗ W₂)`. Evaluation preserves it:
+Parallel composition, a method of Catlab's `otimes`: computes the Catlab ACSet coproduct
+(`Catlab.CategoricalAlgebra.coproduct`) placing the two pipelines side by side. Interface
+wires (`inputs ∪ outputs`) must be disjoint across operands
+([`PipelineStructureError`](@ref)); with `alpha_rename = true` (the default), colliding
+internal box or wire names are automatically α-renamed (`name_1`, `name_2`). For valued
+kernels it is `(K₁ ⊗ K₂, W₁ ⊗ K₂ + K₁ ⊗ W₂)`. Evaluation preserves it:
 `evaluate(otimes(p, q)) == otimes(evaluate(p), evaluate(q))`.
 """ otimes(::DecisionPipeline, ::DecisionPipeline)
 
@@ -771,21 +910,60 @@ function replace_box(p::DecisionPipeline, box, table; error=nothing)
                                                                         Float64(error)))
 end
 
+function _coarsening_tv_error(bound::ResilienceCore.CoarseningBound)
+    if bound.metric === :tv
+        return bound.error_bound
+    elseif bound.metric === :l1
+        return 0.5 * bound.error_bound
+    end
+    throw(ArgumentError("`with_error` accepts a `ResilienceCore.CoarseningBound` with " *
+                        "metric `:tv` or `:l1` (converted via `0.5 * error_bound`), got " *
+                        "`:$(bound.metric)`; use `wasserstein_fidelity_bound` for " *
+                        "`:wasserstein` bounds"))
+end
+
 """
     with_error(p::DecisionPipeline, errors::Pair...) -> DecisionPipeline
+    with_error(p::DecisionPipeline, box::Symbol, bound::ResilienceCore.CoarseningBound) -> DecisionPipeline
 
-The same pipeline with stated fidelity errors on boxes (`:box => ε`): for a
-channel, consequence or bound policy box the largest total-variation distance, over
-its inputs, between its table and the true kernel; for a belief box the
-total-variation distance between the belief and the true one. See
-[`fidelity_bound`](@ref).
+The same pipeline with stated fidelity errors on boxes (`:box => ε`, or
+`:box => bound::ResilienceCore.CoarseningBound`): for a channel, consequence or bound policy
+box the largest total-variation distance, over its inputs, between its table and the true
+kernel; for a belief box the total-variation distance between the belief and the true one.
+
+When given a `ResilienceCore.CoarseningBound` `bound` (either as `with_error(p, :box, bound)`
+or `with_error(p, :box => bound)`), validates `bound.metric ∈ (:tv, :l1)`:
+
+- `bound.metric === :tv`: records `bound.error_bound` directly (`TV(p, q) = ½ ‖p − q‖₁`);
+- `bound.metric === :l1`: converts to total variation via `0.5 * bound.error_bound`.
+
+Records the full `CoarseningBound` provenance (`fine_model`, `coarse_model`, `metric`,
+`method`, raw error, and note) in the appended `PipelineEvent(:with_error, ...)`, so any
+ecological surrogate plugs directly into [`fidelity_bound`](@ref),
+[`dag_fidelity_bound`](@ref), and [`export_fidelity_chain_certificate`](@ref).
 """
+function with_error(p::DecisionPipeline, box::Symbol, bound::ResilienceCore.CoarseningBound)
+    ε = _coarsening_tv_error(bound)
+    note = string("CoarseningBound(:", bound.fine_model, " -> :", bound.coarse_model,
+                  ", metric=:", bound.metric, ", method=:", bound.method, ", raw=",
+                  bound.error_bound, ")", isempty(bound.note) ? "" : "; " * bound.note)
+    return _replace_spec(p, box,
+                         s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
+                         make_event=(_, s) -> PipelineEvent(:with_error, s.name, s.ins;
+                                                            error_bound=Float64(ε),
+                                                            note=note))
+end
+
 function with_error(p::DecisionPipeline, errors::Pair...)
     for (box, ε) in errors
-        p = _replace_spec(p, Symbol(box),
-                          s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
-                          make_event=(_, s) -> PipelineEvent(:with_error, s.name, s.ins;
-                                                             error_bound=Float64(ε)))
+        if ε isa ResilienceCore.CoarseningBound
+            p = with_error(p, Symbol(box), ε)
+        else
+            p = _replace_spec(p, Symbol(box),
+                              s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
+                              make_event=(_, s) -> PipelineEvent(:with_error, s.name, s.ins;
+                                                                 error_bound=Float64(ε)))
+        end
     end
     return p
 end

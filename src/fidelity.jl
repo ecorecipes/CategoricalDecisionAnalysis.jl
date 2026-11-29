@@ -131,3 +131,68 @@ any fixed policy moves by at most `Σ ε`; an expected utility then moves by at 
 from tight; the vignette on emulators shows the actual loss beside it.
 """
 fidelity_bound(p::DecisionPipeline) = decision_loss_bound(utility_range(p), total_error(p))
+
+function _utility_box_range(s::_BoxSpec, range_override)
+    if range_override === nothing
+        lo, hi = extrema(s.table)
+        return hi - lo
+    elseif range_override isa Real
+        range_override >= 0 ||
+            throw(ArgumentError("utility_range must be nonnegative, got $range_override"))
+        return range_override
+    elseif range_override isa AbstractDict
+        if haskey(range_override, s.name)
+            r = range_override[s.name]
+            r >= 0 ||
+                throw(ArgumentError("utility_range for `$(s.name)` must be nonnegative, got $r"))
+            return r
+        end
+        lo, hi = extrema(s.table)
+        return hi - lo
+    elseif range_override isa NamedTuple
+        if hasproperty(range_override, s.name)
+            r = getproperty(range_override, s.name)
+            r >= 0 ||
+                throw(ArgumentError("utility_range for `$(s.name)` must be nonnegative, got $r"))
+            return r
+        end
+        lo, hi = extrema(s.table)
+        return hi - lo
+    else
+        dict = Dict(Symbol(first(kv)) => last(kv) for kv in range_override)
+        return _utility_box_range(s, dict)
+    end
+end
+
+"""
+    dag_fidelity_bound(p::DecisionPipeline; utility_range=nothing) -> Real
+
+DAG-general compositional decision-loss bound for any acyclic [`DecisionPipeline`](@ref):
+propagates total-variation box errors topologically through each utility box's causal
+ancestor cone ([`box_provenance`](@ref)),
+
+    dag_fidelity_bound(p) = 2 · Σ_{u ∈ utilities(p)} B_u · (Σ_{b ∈ ancestors(u)} ε_b),
+
+where `B_u = max(u) − min(u)` is the range of utility box `u` (or an explicit override via
+`utility_range`, either a nonnegative scalar or a mapping from utility box names to ranges).
+
+Properties:
+
+- On any single-utility diagram or linear chain, reduces identically to
+  [`fidelity_bound`](@ref)`(p)`.
+- On parallel independent branches (such as `otimes(p₁, p₂)`) or multi-stage diagrams with
+  early utility boxes, errors on boxes outside `ancestors(u)` never inflate `B_u`, strictly
+  tightening [`fidelity_bound`](@ref)`(p) = 2 (Σ B_u)(Σ ε_b)`.
+- Preserves exact integer and rational arithmetic.
+"""
+function dag_fidelity_bound(p::DecisionPipeline; utility_range=nothing)
+    utilities = [s for s in _specs(p) if s.kind === :utility]
+    isempty(utilities) && return 0
+    total = 0
+    for u in utilities
+        B_u = _utility_box_range(u, utility_range)
+        err_u = sum((b.error for b in box_provenance(p, u.name)); init=0)
+        total = total + decision_loss_bound(B_u, err_u)
+    end
+    return total
+end

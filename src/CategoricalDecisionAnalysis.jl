@@ -53,8 +53,10 @@ they are documented.
 """
 module CategoricalDecisionAnalysis
 
-using Catlab: @present, @acset_type, FreeSchema, add_part!, nparts, parts, subpart,
-              incident
+using Catlab: @present, @acset_type, FreeSchema, SetFunction, SetOb, add_part!, nparts,
+              parts, subpart, incident
+using Catlab.CategoricalAlgebra: ACSetTransformation, apex, coproduct, infer_acset_cat,
+                                 is_natural, legs, pushout
 using Dates: DateTime, now
 using DecisionAnalysis
 using FiniteKernels: FiniteKernels, FiniteAxis, FiniteKernel, FiniteSpace, axis_names,
@@ -70,6 +72,7 @@ const IDs = InfluenceDiagrams
 
 import Catlab.Theories: compose, otimes, dom, codom
 import BayesianNetworks: history
+import CategoricalInfluenceDiagrams: compose_morphisms
 import MarkovCategories: evaluate
 import DecisionAnalysis: decide, regret_table, act_now_value, evpi, evsi,
                          value_with_information, prune_generators
@@ -124,9 +127,17 @@ export PipelineGraph, BOX_KINDS, PipelineEvent, DecisionPipeline, pipeline_graph
        ValuedKernel, reward_matrices, pipeline_value, decision_problem,
        observation_experiment, value_of_information, box_provenance, history,
        pipeline_card, open_influence_diagram
+# pipeline_morphisms.jl
+export PipelineMorphism, pipeline_morphism, id_pipeline_morphism, compose_morphisms,
+       preserves_fidelity
 # fidelity.jl
 export jensen_shannon_distance, kernel_distance, utility_range, total_error,
-       fidelity_bound
+       fidelity_bound, dag_fidelity_bound
+# wasserstein.jl
+export wasserstein_distance, lipschitz_constant, wasserstein_fidelity_bound
+# graded_credal.jl
+export CREDAL_GRADES, GradedCredalKernel, tensor_graded, compose_graded,
+       graded_lower_expectation, graded_upper_expectation
 # compile.jl
 export ExpectationConstraint, expectation_constraint, chance_constraint, policy_program,
        PolicySolution, solve_policy_program, committed_gamma_maximin_model,
@@ -143,17 +154,21 @@ export POLICY_CERTIFICATE_SCHEMA, FIDELITY_CHAIN_CERTIFICATE_SCHEMA,
        export_fidelity_chain_certificate, deficiency_lower_bound_model,
        export_deficiency_lower_bound_witness
 # bridges.jl
-export finite_kernel, adaptive_pipeline, waiting_pipeline, scenario_pipeline
+export finite_kernel, observation_pipeline, rollout_decision_pipeline, adaptive_pipeline,
+       waiting_pipeline, scenario_pipeline
 
 include("errors.jl")
 include("monads.jl")
+include("graded_credal.jl")
 include("effects.jl")
 include("conditionals.jl")
 include("selection.jl")
 include("information.jl")
 include("pipelines.jl")
+include("pipeline_morphisms.jl")
 include("pareto_compose.jl")
 include("fidelity.jl")
+include("wasserstein.jl")
 include("compile.jl")
 include("structural.jl")
 include("certificates.jl")

@@ -6,5 +6,5 @@ CurrentModule = CategoricalDecisionAnalysis
 
 ```@autodocs
 Modules = [CategoricalDecisionAnalysis]
-Pages = ["monads.jl"]
+Pages = ["monads.jl", "graded_credal.jl"]
 ```

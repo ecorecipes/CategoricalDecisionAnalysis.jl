@@ -171,7 +171,11 @@
         @test_throws PipelineStructureError compose(c,
                                                     rename_wires(channel_box(:survey, ZZ,
                                                                              WW,
-                                                                             [1 0; 0 1])))
+                                                                             [1 0; 0 1]));
+                                                    alpha_rename=false)
+        @test_throws PipelineStructureError compose(c,
+                                                    channel_box(:back, ZZ, TH,
+                                                                [1 0; 0 1; 0 0]))
         @test occursin("WireMismatchError",
                        sprint(showerror,
                               WireMismatchError(:compose, nothing,

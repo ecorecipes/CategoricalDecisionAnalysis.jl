@@ -6,5 +6,5 @@ CurrentModule = CategoricalDecisionAnalysis
 
 ```@autodocs
 Modules = [CategoricalDecisionAnalysis]
-Pages = ["compile.jl", "fidelity.jl", "certificates.jl", "bridges.jl", "errors.jl"]
+Pages = ["compile.jl", "fidelity.jl", "wasserstein.jl", "certificates.jl", "bridges.jl", "errors.jl"]
 ```
