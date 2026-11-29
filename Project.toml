@@ -13,6 +13,7 @@ CategoricalInfluenceDiagrams = "50ddae4b-1815-42e3-91f0-2e911b0f75ff"
 Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
+EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
 FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
 InfluenceDiagrams = "cd3dbe2d-275d-4a8e-841a-d44f7f7abf07"
 JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
@@ -27,6 +28,7 @@ BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
 CategoricalBayesianNetworks = {url = "https://github.com/ecorecipes/CategoricalBayesianNetworks.jl"}
 CategoricalInfluenceDiagrams = {url = "https://github.com/ecorecipes/CategoricalInfluenceDiagrams.jl"}
 DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
+EcologicalInterfaces = {url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
 FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 InfluenceDiagrams = {url = "https://github.com/ecorecipes/InfluenceDiagrams.jl"}
 MarkovCategories = {url = "https://github.com/ecorecipes/MarkovCategories.jl"}
@@ -45,6 +47,7 @@ CategoricalInfluenceDiagrams = "0.1"
 Catlab = "0.17.6"
 Dates = "1"
 DecisionAnalysis = "0.1"
+EcologicalInterfaces = "0.1"
 FiniteKernels = "0.1"
 HiGHS = "1"
 InfluenceDiagrams = "0.1"

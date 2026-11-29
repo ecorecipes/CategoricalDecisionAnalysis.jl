@@ -72,4 +72,25 @@ end
             @test !(name in owned)
         end
     end
+
+    @testset "no export ambiguity on shared EcologicalInterfaces utilities (Q17)" begin
+        @test CDA.AbstractUtility === DecisionAnalysis.AbstractUtility
+        @test CDA.AbstractUtility === InfluenceDiagrams.AbstractUtility
+        @test CDA.AbstractUtility === CategoricalInfluenceDiagrams.AbstractUtility
+        @test CDA.FunctionUtility === DecisionAnalysis.FunctionUtility
+        @test CDA.FunctionUtility === InfluenceDiagrams.FunctionUtility
+        @test CDA.FunctionUtility === CategoricalInfluenceDiagrams.FunctionUtility
+        @test Base.which(CDA, :AbstractUtility) ===
+              Base.which(InfluenceDiagrams, :AbstractUtility)
+        @test Base.which(CDA, :FunctionUtility) ===
+              Base.which(InfluenceDiagrams, :FunctionUtility)
+        # Loading both CategoricalDecisionAnalysis and InfluenceDiagrams together
+        # resolves AbstractUtility and FunctionUtility unambiguously.
+        m = Module()
+        Core.eval(m, :(using CategoricalDecisionAnalysis, InfluenceDiagrams))
+        @test Core.eval(m,
+                        :(AbstractUtility === CategoricalDecisionAnalysis.AbstractUtility))
+        @test Core.eval(m,
+                        :(FunctionUtility === CategoricalDecisionAnalysis.FunctionUtility))
+    end
 end

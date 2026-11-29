@@ -12,14 +12,17 @@
   documents the obstruction and offers `contextual_optimize`, which optimises a part in an
   explicit context; this package reuses it in its tests and does not assert a valuation
   functor.
-- **No string diagrams for credal kernels.** The credal monad is not commutative, so its
-  Kleisli category has no tensor product. Credal kernels compose in sequence only
-  ([`kleisli_compose`](@ref), [`CredalMonad`](@ref)). Sequential composition is exactly
-  functorial for the lower pullback; it is loose relative to a model in which one unknown
-  kernel acts at every intermediate value, because the composite lets the second step choose
-  again after every outcome of the first. A [`DecisionPipeline`](@ref) takes a credal belief
-  at a belief box (and hands it to the robust rules of DecisionAnalysis); its channel and
-  consequence boxes are ordinary stochastic kernels.
+- **No ungraded string diagrams for credal kernels.** The ungraded credal monad is not
+  commutative, so its Kleisli category has no tensor product. Ungraded credal kernels
+  compose in sequence only ([`kleisli_compose`](@ref), [`CredalMonad`](@ref)). Sequential
+  composition is exactly functorial for the lower pullback; it is loose relative to a model
+  in which one unknown kernel acts at every intermediate value, because the composite lets
+  the second step choose again after every outcome of the first. When independence/order
+  grades are tracked explicitly, [`GradedCredalKernel`](@ref) (`tensor_graded`,
+  `compose_graded`) restores a graded tensor for imprecise kernels. A
+  [`DecisionPipeline`](@ref) takes a credal belief at a belief box (and hands it to the
+  robust rules of DecisionAnalysis); its channel and consequence boxes are ordinary
+  stochastic kernels.
 - **Backward induction is not offered for every rule.** It is optimal for the criterion
   applied to the whole problem only when the criterion is an Eilenberg-Moore algebra and
   monotone. For a monotone criterion that is not an algebra (CVaR) it solves the nested
@@ -75,10 +78,29 @@ bound including tensor.
 
 ## Not implemented
 
-- **A Wasserstein variant of the fidelity bound** for Lipschitz utilities on a metric state
-  space.
-- **Graded credal kernels**, which would restore a tensor for imprecise kernels.
 - **A fidelity certificate for a general pipeline**: the schema covers chains on one state
   space.
 
-*(Note: Pareto-front composition of open multi-objective pipelines—`ParetoFrontValue`, `open_pareto_front`, `pareto_pullback`, and `pareto_compose`—was implemented and machine-checked in Lean 4 `ParetoComposition.lean` in Phase 5.)*
+## Implemented extensions and resolved ecosystem questions
+
+- **Wasserstein fidelity bounds** for Lipschitz utilities on a metric state space
+  ([`wasserstein_distance`](@ref), [`lipschitz_constant`](@ref),
+  [`wasserstein_fidelity_bound`](@ref)).
+- **Graded credal kernels** restoring a graded tensor for imprecise kernels
+  ([`CREDAL_GRADES`](@ref), [`GradedCredalKernel`](@ref), [`tensor_graded`](@ref),
+  [`compose_graded`](@ref), [`graded_lower_expectation`](@ref),
+  [`graded_upper_expectation`](@ref)).
+- **Pareto-front composition** of open multi-objective pipelines
+  ([`ParetoFrontValue`](@ref), [`open_pareto_front`](@ref), [`pareto_pullback`](@ref),
+  [`pareto_compose`](@ref)), machine-checked in Lean 4 (`ParetoComposition.lean`).
+- **Strict associativity under pass-through revelation (Q14)**:
+  `CategoricalInfluenceDiagrams.compose` tracks revealed reads across `:observed` internal
+  boundaries, making sequential composition strictly associative even for pass-through
+  revealing components.
+- **Shared model-to-decision adapter verbs and unified utilities (Q16 & Q17)**:
+  `EcologicalInterfaces.jl` owns the zero-dependency adapter verbs (`with_parameters`,
+  `apply_action`, `simulate`, `outcome`, `parameter_draws`, `draw_weights`,
+  `AbstractEcologicalAction`, `NoIntervention`, `no_intervention`) and the unified
+  `AbstractUtility` / `FunctionUtility` hierarchy shared with zero export ambiguity across
+  `DecisionAnalysis.jl`, `InfluenceDiagrams.jl`, `CategoricalInfluenceDiagrams.jl`, and
+  `CategoricalDecisionAnalysis.jl`.

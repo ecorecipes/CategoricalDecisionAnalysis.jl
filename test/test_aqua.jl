@@ -12,5 +12,6 @@ using Aqua: Aqua
                               ignore=[:ACSets, :BayesianNetworkFormats,
                                       :BayesianNetworkInference,
                                       :CategoricalBayesianNetworks,
+                                      :EcologicalInterfaces,
                                       :StructuredPopulationCore]))
 end
