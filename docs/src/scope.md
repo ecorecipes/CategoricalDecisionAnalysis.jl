@@ -75,13 +75,10 @@ bound including tensor.
 
 ## Not implemented
 
-- **Pareto-front composition of open pipelines** (the one setting in which optimisation is
-  known to compose). A two-component finite statement would be: each open component
-  exports the Pareto front of its vectors of boundary values (one coordinate per joint
-  value of its output interface, for each of its policies), and the front of a serial
-  composite is computed from the fronts of the parts. Not attempted here or in Lean.
 - **A Wasserstein variant of the fidelity bound** for Lipschitz utilities on a metric state
   space.
 - **Graded credal kernels**, which would restore a tensor for imprecise kernels.
 - **A fidelity certificate for a general pipeline**: the schema covers chains on one state
   space.
+
+*(Note: Pareto-front composition of open multi-objective pipelines—`ParetoFrontValue`, `open_pareto_front`, `pareto_pullback`, and `pareto_compose`—was implemented and machine-checked in Lean 4 `ParetoComposition.lean` in Phase 5.)*

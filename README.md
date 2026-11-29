@@ -40,14 +40,20 @@ builds a decision analysis as a diagram of five kinds of box and reads the usual
   and a selection box that can be swapped independently.
 - **Sequential problems.** `backward_induction` as the iterated product, tested against `policy_search`
   (every policy). Each criterion is classified (`backward_induction_class`): backward induction is used for
-  expectation, worst case, best case and lower expectation; for CVaR and other monotone non-algebras it is
-  refused unless the nested rule is asked for, and labelled; for minimax regret it is a labelled heuristic.
-- **Information preorders.** Experiments under garbling and partitions under refinement, with value
-  monotone on both; an experiment as a distribution over posteriors; the deficiency bound on value; the
-  regret transform under coarsening, whose gap is the conditional EVPI (`regret_coarsening`).
-- **Compositional fidelity.** Each box may state a total-variation error; `fidelity_bound` adds the errors
-  of the boxes upstream of a utility and returns the bound `2 B Σ ε` on the expected utility lost by
-  deciding with the approximate diagram.
+  expectation, worst case, best case, lower expectation, and CARA (`cara_algebra`, via `ExponentialUtility`);
+  for CVaR and other monotone non-algebras it is refused unless the nested rule is asked for, and labelled;
+  for minimax regret it is a labelled heuristic.
+- **Information preorders & robust VOI.** Experiments under garbling and partitions under refinement, with
+  value monotone on both; an experiment as a distribution over posteriors; the deficiency bound on value and
+  exact LP deficiency lower-bound witnesses (`deficiency_lower_bound_model`); committed robust EVSI
+  (`committed_gamma_maximin_model`, `committed_robust_evsi`); the regret transform under coarsening, whose
+  gap is the conditional EVPI (`regret_coarsening`).
+- **Compositional multi-objective Pareto fronts.** Open pipelines with multiple utilities compose via exact
+  Pareto-front propagation (`open_pareto_front`, `pareto_pullback`, `pareto_compose`), proved in Lean 4
+  (`ParetoComposition.lean`).
+- **Compositional fidelity.** Each kernel or belief box may state a total-variation error; `fidelity_bound`
+  adds the errors of the boxes upstream of a utility and returns the bound `2 B Σ ε` on the expected utility
+  lost by deciding with the approximate diagram.
 - **Diagrams compiled to programmes.** `policy_program` compiles a one-decision pipeline to a linear
   programme (a `DecisionProgram` of the core, solved exactly by default or by any JuMP optimiser);
   `strategy_program` compiles several decisions to a mixed-integer programme whose parts compose along
@@ -55,18 +61,23 @@ builds a decision analysis as a diagram of five kinds of box and reads the usual
   (`expectation_constraint`, `chance_constraint`), which the influence-diagram solvers cannot express.
 - **A structural value-of-information test.** `observation_can_matter` decides from the graph alone whether
   an observation can have positive value.
-- **Certificates.** `export_policy_certificate` and `export_fidelity_chain_certificate` write JSON
-  documents that the Lean checker in `proofs/` decides.
-- **Kernel bridges.** `finite_kernel` for stochastic matrices in either orientation and for
-  `ResilienceCore.MarkovKernel`.
+- **Certificates.** `export_policy_certificate`, `export_fidelity_chain_certificate`, and
+  `export_deficiency_lower_bound_witness` write JSON documents that the Lean checker in `proofs/` decides.
+- **Kernel & decision bridges.** `finite_kernel` for stochastic matrices in either orientation,
+  `FiniteBelief`, `Experiment`, and `ResilienceCore.MarkovKernel`; pipeline builders `waiting_pipeline` and
+  `scenario_pipeline`; and typed-kernel wrapper `adaptive_pipeline` delegating Bellman optimisation to
+  `DecisionAnalysis.adaptive_management`.
 
 ## What it does not claim
 
-- Optimisation does not compose in general. Evaluation composes, and compiled programmes compose; the
-  composite programme is still solved as one. The package offers no operation that optimises parts
-  separately and composes the results.
+- Scalar optimisation does not compose in general. Evaluation composes, compiled programmes compose (and are
+  solved as one), and multi-objective optimisation composes only at the level of full Pareto fronts
+  (`pareto_compose`), not single scalar winners.
 - There are no string diagrams for credal kernels: the credal monad is not commutative. Credal kernels
   compose in sequence only, soundly and loosely.
+- `adaptive_pipeline` lifts transitions and experiments into typed `FiniteKernel`s and delegates to
+  `DecisionAnalysis.adaptive_management`; it does not yet construct an unrolled multi-stage
+  `DecisionPipeline` ACSet.
 - The constructions are known ones; [`docs/src/scope.md`](docs/src/scope.md) lists the prior art and what
   the literature search did not find.
 

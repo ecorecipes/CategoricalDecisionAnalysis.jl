@@ -307,6 +307,9 @@ function _assemble(axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
         (s.error isa Real && s.error >= 0) ||
             throw(ArgumentError("the error of box `$(s.name)` must be a nonnegative " *
                                 "number, got $(s.error)"))
+        (s.kind === :utility && !iszero(s.error)) &&
+            throw(ArgumentError("utility box `$(s.name)` cannot carry a total-variation " *
+                                "fidelity error; stated errors apply only to kernel and belief boxes"))
         _check_table(s, axis)
     end
     for w in inputs

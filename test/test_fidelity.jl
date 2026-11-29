@@ -193,6 +193,7 @@
         # an emulator that is not normalised is refused: the bound is not proved for it
         @test_throws PipelineStructureError replace_box(p, :unused, [1//2 0; 1//4 1])
         @test_throws ArgumentError with_error(p, :prior => -1 // 10)
+        @test_throws ArgumentError with_error(p, :u => 1 // 10)
         @test_throws PipelineStructureError with_error(p, :nobody => 1 // 10)
     end
 end
