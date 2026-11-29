@@ -246,7 +246,7 @@ end
 function _restrict_utilities(p::DecisionPipeline, keep_utils::Vector{Symbol})
     keep_set = Set(keep_utils)
     specs = [s for s in _specs(p) if s.kind !== :utility || s.name in keep_set]
-    return _assemble(_axes(p), specs, p.inputs, p.outputs)
+    return _assemble(_axes(p), specs, p.inputs, p.outputs; history=p.history)
 end
 
 # Enumerate all deterministic policies for the open policy boxes of `p`.

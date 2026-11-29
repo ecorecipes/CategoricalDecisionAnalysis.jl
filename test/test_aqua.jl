@@ -10,7 +10,7 @@ using Aqua: Aqua
     Aqua.test_all(CDA; persistent_tasks=!Sys.iswindows(),
                   stale_deps=(;
                               ignore=[:ACSets, :BayesianNetworkFormats,
-                                      :BayesianNetworkInference, :BayesianNetworks,
+                                      :BayesianNetworkInference,
                                       :CategoricalBayesianNetworks,
                                       :StructuredPopulationCore]))
 end

@@ -55,6 +55,7 @@ module CategoricalDecisionAnalysis
 
 using Catlab: @present, @acset_type, FreeSchema, add_part!, nparts, parts, subpart,
               incident
+using Dates: DateTime, now
 using DecisionAnalysis
 using FiniteKernels: FiniteKernels, FiniteAxis, FiniteKernel, FiniteSpace, axis_names,
                      compose_kernel, factors, joint_states, kernel_matrix, tensor_kernel
@@ -68,6 +69,7 @@ using ResilienceCore: ResilienceCore
 const IDs = InfluenceDiagrams
 
 import Catlab.Theories: compose, otimes, dom, codom
+import BayesianNetworks: history
 import MarkovCategories: evaluate
 import DecisionAnalysis: decide, regret_table, act_now_value, evpi, evsi,
                          value_with_information, prune_generators
@@ -115,13 +117,13 @@ export is_garbling, refines, partition_experiment, information_value,
        information_distance, value_gap_bound, RegretCoarsening, regret_coarsening,
        coarsening_is_lossless
 # pipelines.jl
-export PipelineGraph, BOX_KINDS, DecisionPipeline, pipeline_graph, pipeline_boxes,
-       pipeline_wires, belief_box, channel_box, consequence_box, policy_box, utility_box,
-       decision_pipeline, identity_pipeline, rename_wires, rename_boxes, bind_policy,
-       replace_box,
-       with_error, box_errors, intervene, ValuedKernel, reward_matrices, pipeline_value,
-       decision_problem, observation_experiment, value_of_information, box_provenance,
-       open_influence_diagram
+export PipelineGraph, BOX_KINDS, PipelineEvent, DecisionPipeline, pipeline_graph,
+       pipeline_boxes, pipeline_wires, belief_box, channel_box, consequence_box,
+       policy_box, utility_box, decision_pipeline, identity_pipeline, rename_wires,
+       rename_boxes, bind_policy, replace_box, with_error, box_errors, intervene,
+       ValuedKernel, reward_matrices, pipeline_value, decision_problem,
+       observation_experiment, value_of_information, box_provenance, history,
+       pipeline_card, open_influence_diagram
 # fidelity.jl
 export jensen_shannon_distance, kernel_distance, utility_range, total_error,
        fidelity_bound

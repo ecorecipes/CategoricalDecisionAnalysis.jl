@@ -201,3 +201,23 @@ function scenario_pipeline(design::ScenarioDesign, table::OutcomeTable, utility;
     return (; pipeline=p, problem=prob, monad=belief_monad(prob.belief),
             design_class=design_class(design), purpose=design.purpose)
 end
+
+# Unified ResilienceCore provenance ledger bridge (Phase B.2).
+function ResilienceCore.derivation_events(p::DecisionPipeline)
+    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(e.kind, e.target;
+                                                                         inputs=e.inputs,
+                                                                         verification=:checked_runtime,
+                                                                         error_bound=e.error_bound,
+                                                                         note=e.note,
+                                                                         time=e.time)
+                                          for e in history(p)]
+end
+
+function ResilienceCore.derivation_ledger(p::DecisionPipeline;
+                                          model_name::Symbol=:decision_pipeline)
+    meta = Dict{Symbol,Any}(:inputs => copy(p.inputs), :outputs => copy(p.outputs),
+                            :nboxes => length(pipeline_boxes(p)),
+                            :total_error => Float64(total_error(p)),
+                            :fidelity_bound => Float64(fidelity_bound(p)))
+    return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(p), meta)
+end
