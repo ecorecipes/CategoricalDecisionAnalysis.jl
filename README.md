@@ -127,7 +127,7 @@ fidelity_bound(with_error(reach, :footprint_raft => 1 // 100))
 
 ## Vignettes
 
-Seven vignettes in [`vignettes/`](vignettes/), basic to advanced, on ecological examples whose outcomes are
+Eight vignettes in [`vignettes/`](vignettes/), basic to advanced, on ecological examples whose outcomes are
 counted in individuals and always compared with no intervention (all numbers illustrative). Each is
 rendered to Markdown, HTML and PDF beside its `.qmd`, with the code run once:
 `julia scripts/render_vignettes.jl` (see [`vignettes/README.md`](vignettes/README.md)).
@@ -141,6 +141,7 @@ rendered to Markdown, HTML and PDF beside its `.qmd`, with the code run once:
 | 5 | [Selection functions and backward induction](vignettes/05_selection_functions_and_backward_induction/05_selection_functions_and_backward_induction.md) | Selection functions and their product, a two-season problem, which rules can be solved backwards, the refusals for CVaR and minimax regret with their counterexamples |
 | 6 | [Compiling a diagram to an optimisation programme](vignettes/06_compiling_to_a_programme/06_compiling_to_a_programme.md) | The linear programme of one decision by three solver routes, a budget, a chance constraint, several decisions as a mixed-integer programme, programmes that compose, a policy certificate |
 | 7 | [Bd epizootic response as a pipeline](vignettes/07_bd_epizootic_response_as_a_pipeline/07_bd_epizootic_response_as_a_pipeline.md) | The Drawert et al. (2017) analysis of the core's vignette 14 as a pipeline with the same numbers, then a survey as a chain, a handling limit, and the cost of an error in the weights |
+| 8 | [Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty](vignettes/08_octopus_biocontrol_pipeline/08_octopus_biocontrol_pipeline.md) | Mediterranean octopus–blue crab biocontrol as an open pipeline: exact `pareto_compose` (S3), `observation_can_matter` Markov vs. collider proof, `fidelity_bound` + Lean-verified `"fidelity-chain-certificate/1"`, `committed_robust_evsi` (T13b) vs. dilation, Lean-verified `"deficiency-witness/1"` for Prado δ¹⁵N isotope bias, and `cara_algebra` (C4) backward induction |
 
 ## Proofs
 

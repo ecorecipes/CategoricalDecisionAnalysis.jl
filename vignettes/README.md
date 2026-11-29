@@ -1,6 +1,6 @@
 # Vignettes
 
-Seven vignettes, ordered from basic to advanced, that together cover the package. Each lives in its own
+Eight vignettes, ordered from basic to advanced, that together cover the package. Each lives in its own
 directory `NN_name/NN_name.qmd` and is rendered to GitHub-flavoured Markdown (`NN_name.md` plus any figures
 in `NN_name_files/`), self-contained HTML (`NN_name.html`) and PDF (`NN_name.pdf`). All rendered files are
 kept next to the `.qmd` and committed.
@@ -14,6 +14,7 @@ kept next to the `.qmd` and committed.
 | 05 | [Selection functions and backward induction](05_selection_functions_and_backward_induction/05_selection_functions_and_backward_induction.md) | `argmax_selection`, `argmin_selection`, `constant_selection`, `quantifier`, `selection_product`, `SequentialProblem`, `backward_induction`, `policy_search`, `policy_value`, `nested_value`, `backward_induction_class`, `admits_backward_induction`, `BackwardInductionError`, `optimal_plays` |
 | 06 | [Compiling a diagram to an optimisation programme](06_compiling_to_a_programme/06_compiling_to_a_programme.md) | `policy_program`, `solve_program` by the exact simplex, CDDLib and HiGHS, `solve_policy_program`, `expectation_constraint`, `chance_constraint`, `strategy_program`, `open_strategy_program`, `compose` of programmes, `solve_strategy_program`, `export_policy_certificate` |
 | 07 | [Bd epizootic response as a pipeline](07_bd_epizootic_response_as_a_pipeline/07_bd_epizootic_response_as_a_pipeline.md) | The cached Drawert et al. (2017) table of `Chytridiomycosis.jl` through `conditional_problem`, the pipeline reproducing the core's numbers, a survey as a chain, a handling limit as a constraint, the fidelity bound for an error in the weights |
+| 08 | [Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty](08_octopus_biocontrol_pipeline/08_octopus_biocontrol_pipeline.md) | Two-stage octopus–blue crab biocontrol pipeline: exact `pareto_compose` (S3) vs. `open_pareto_front`, `observation_can_matter` Markov vs. collider proof, `fidelity_bound` + Lean-verified `"fidelity-chain-certificate/1"`, `committed_robust_evsi` (T13b) vs. dilation, Lean-verified `"deficiency-witness/1"` for Prado δ¹⁵N isotope bias, and `cara_algebra` (C4) flat `backward_induction` |
 
 ## Conventions of the examples
 

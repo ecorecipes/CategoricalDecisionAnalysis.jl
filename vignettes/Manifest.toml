@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "73d39606285f08cb343fef034948f7e2b28b8c02"
+project_hash = "084ce43bbdf68db1bdee9df6d9df72a484105039"
 
 [[deps.ACSets]]
 deps = ["AlgebraicInterfaces", "Base64", "CompTime", "DataStructures", "JSON3", "MLStyle", "PEG", "Permutations", "Pkg", "PrettyTables", "Random", "Reexport", "SHA", "StaticArrays", "StructEquality", "StructTypes", "Tables"]
@@ -169,7 +169,6 @@ version = "1.11.0"
 [[deps.BayesianNetworkFormats]]
 deps = ["EzXML", "JSON3"]
 git-tree-sha1 = "03ee614cbebe9456709a65c4aed4f9afeb25f342"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"
 uuid = "590d4596-919e-4d5f-b4a5-097a6400eab8"
 version = "0.1.0"
@@ -177,7 +176,6 @@ version = "0.1.0"
 [[deps.BayesianNetworkInference]]
 deps = ["AMD", "BayesianNetworks", "CliqueTrees", "FiniteKernels", "Graphs", "LinearAlgebra", "Random", "SparseArrays", "TreeWidthSolver"]
 git-tree-sha1 = "523baec54bfed4a3edea80cec115845db0ed246d"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/BayesianNetworkInference.jl"
 uuid = "195c3fd5-7fa7-45ed-aaa0-a92a9a2fe9e5"
 version = "0.1.0"
@@ -185,7 +183,6 @@ version = "0.1.0"
 [[deps.BayesianNetworks]]
 deps = ["ACSets", "BayesianNetworkFormats", "Dates", "FiniteKernels", "GATlab", "Graphs", "Graphviz_jll", "JSON3", "OrderedCollections", "Random", "StructTypes", "UUIDs"]
 git-tree-sha1 = "78daeed17efcd578dd3309af6683fda3b286b321"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/BayesianNetworks.jl"
 uuid = "47d2e50c-3d9a-425e-96fd-023c794d3c65"
 version = "0.1.0"
@@ -243,7 +240,6 @@ version = "1.18.8+1"
 [[deps.CategoricalBayesianNetworks]]
 deps = ["ACSets", "BayesianNetworkFormats", "BayesianNetworks", "Catlab", "FiniteKernels", "MarkovCategories"]
 git-tree-sha1 = "0e904161cec3edf93d0507322b617fff02e14c5f"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/CategoricalBayesianNetworks.jl"
 uuid = "83c8271f-e735-439d-be5f-7ff3e7e4c690"
 version = "0.1.0"
@@ -257,7 +253,6 @@ version = "0.1.0"
 [[deps.CategoricalInfluenceDiagrams]]
 deps = ["ACSets", "BayesianNetworkFormats", "BayesianNetworkInference", "BayesianNetworks", "CategoricalBayesianNetworks", "Catlab", "FiniteKernels", "InfluenceDiagrams", "MarkovCategories"]
 git-tree-sha1 = "d82e9502ab24b4f280529d646206d0daae682fe7"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/CategoricalInfluenceDiagrams.jl"
 uuid = "50ddae4b-1815-42e3-91f0-2e911b0f75ff"
 version = "0.1.0"
@@ -296,7 +291,6 @@ version = "1.0.1"
 [[deps.Chytridiomycosis]]
 deps = ["CommonSolve", "Dates", "Distributions", "DynamicalResilience", "LinearAlgebra", "LogDensityProblems", "OrdinaryDiffEqTsit5", "Random", "ResilienceCore", "SciMLBase", "StructuredPopulationCore", "TOML"]
 git-tree-sha1 = "6ba6cf60cf655d4537ceaabc76991742a2632185"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/Chytridiomycosis.jl"
 uuid = "225de920-55da-40a7-8ddb-3f32ee84be8d"
 version = "0.2.0"
@@ -523,7 +517,6 @@ version = "1.16.2+0"
 [[deps.DecisionAnalysis]]
 deps = ["JuMP", "LinearAlgebra", "Logging", "Random", "SpecialFunctions", "Statistics", "Tables"]
 git-tree-sha1 = "c6b16cb82605e889d920a6ad85dca7b7ae97acee"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/DecisionAnalysis.jl"
 uuid = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 version = "0.1.1"
@@ -701,7 +694,6 @@ version = "1.7.0"
 [[deps.DynamicalResilience]]
 deps = ["ForwardDiff", "LinearAlgebra", "Random", "ResilienceCore", "SciMLBase", "Statistics", "StructuredPopulationCore"]
 git-tree-sha1 = "bf87d9a5e3aa253da9b1b3d08dd655f783f9bddf"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/DynamicalResilience.jl"
 uuid = "54629d0c-0bd5-4489-a333-4d325b057304"
 version = "0.3.1"
@@ -851,7 +843,6 @@ version = "3.4.1"
 [[deps.FiniteKernels]]
 deps = ["LinearAlgebra", "Random", "ResilienceCore", "StructuredPopulationCore"]
 git-tree-sha1 = "3d4749dd9fbc9402099c4a99203c2371ef532ed5"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/FiniteKernels.jl"
 uuid = "2ee73795-50db-4096-9573-22982ed4949b"
 version = "0.1.0"
@@ -1099,7 +1090,6 @@ version = "0.1.5"
 [[deps.InfluenceDiagrams]]
 deps = ["ACSets", "BayesianNetworkFormats", "BayesianNetworkInference", "BayesianNetworks", "FiniteKernels", "GATlab", "Graphs", "JSON3", "Random", "StructTypes"]
 git-tree-sha1 = "b4483a82fe68f1108019779505b4c86d3f19a6b3"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/InfluenceDiagrams.jl"
 uuid = "cd3dbe2d-275d-4a8e-841a-d44f7f7abf07"
 version = "0.1.0"
@@ -1398,7 +1388,6 @@ version = "1.11.0"
 [[deps.MarkovCategories]]
 deps = ["Catlab", "FiniteKernels", "GATlab"]
 git-tree-sha1 = "482abf92428c3881891ecf98d7259475c2c11851"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/MarkovCategories.jl"
 uuid = "89535b7d-47b5-4a7c-ab85-485cba9d75b9"
 version = "0.1.0"
@@ -1894,7 +1883,6 @@ version = "1.3.1"
 [[deps.ResilienceCore]]
 deps = ["LinearAlgebra", "Random", "StructuredPopulationCore"]
 git-tree-sha1 = "fe42c54bb9890f0a8821588b2f596f3528cb2512"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/ResilienceCore.jl"
 uuid = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 version = "0.1.2"
@@ -2209,7 +2197,6 @@ version = "1.11.1"
 [[deps.StructuredPopulationCore]]
 deps = ["LinearAlgebra", "Random", "Statistics"]
 git-tree-sha1 = "94d809243c5b09da67dd79110fbf2c5947b67a9e"
-repo-rev = "main"
 repo-url = "https://github.com/ecorecipes/ProjectionModels.jl"
 uuid = "33358fd2-7d60-4541-bded-caea801370e0"
 version = "0.1.4"
