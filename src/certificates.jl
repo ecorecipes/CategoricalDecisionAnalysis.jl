@@ -20,6 +20,14 @@ The schema identifier of [`export_fidelity_chain_certificate`](@ref),
 """
 const FIDELITY_CHAIN_CERTIFICATE_SCHEMA = "fidelity-chain-certificate/1"
 
+"""
+    DEFICIENCY_WITNESS_SCHEMA
+
+The schema identifier of [`export_deficiency_lower_bound_witness`](@ref),
+`"deficiency-witness/1"`.
+"""
+const DEFICIENCY_WITNESS_SCHEMA = "deficiency-witness/1"
+
 _cert_number(x::Integer) = string('"', x, '"')
 function _cert_number(x::Rational)
     return isone(denominator(x)) ? string('"', numerator(x), '"') :
@@ -173,5 +181,129 @@ function export_fidelity_chain_certificate(dest, exact::AbstractVector,
     text = string("{\n  \"schema\": \"", FIDELITY_CHAIN_CERTIFICATE_SCHEMA,
                   "\",\n  \"boxes\": [\n", boxes, "\n  ],\n  \"range\": ",
                   _cert_number(range), ",\n  \"bound\": ", _cert_number(bound), "\n}\n")
+    return _write_text(dest, text)
+end
+
+function _check_experiment_states(e::Experiment, e′::Experiment)
+    size(e.likelihood, 2) == size(e′.likelihood, 2) ||
+        throw(ArgumentError("experiments have $(size(e.likelihood, 2)) and " *
+                            "$(size(e′.likelihood, 2)) states"))
+    if e.states !== nothing && e′.states !== nothing
+        e.states == e′.states ||
+            throw(LabelMismatchError("states of experiments", e.states, e′.states))
+    end
+    nθ = size(e.likelihood, 2)
+    return e.states !== nothing ? e.states :
+           e′.states !== nothing ? e′.states : [Symbol(:s_, i) for i in 1:nθ]
+end
+
+"""
+    deficiency_lower_bound_model(e::Experiment, e′::Experiment) -> DecisionProgram
+
+The exact dual linear programme of `deficiency_model(e, e′)` (Le Cam / Blackwell S1a):
+searches over probability priors `p` and payoff tables `V[z′, θ] ∈ [0, 1]` (via the
+linearised variables `W[z′, θ] = p(θ) V[z′, θ]`) to maximise the value gap
+`value_with_information(V, p, e′) − value_with_information(V, p, e)`.
+
+    maximise    Σ_{z′, θ} L′[z′, θ] W[z′, θ] − Σ_z u_z
+    subject to  Σ_θ p[θ] = 1,
+                0 ≤ W[z′, θ] ≤ p[θ]                             for every z′ and θ,
+                u_z − Σ_θ L[z, θ] W[z′, θ] ≥ 0                  for every z and z′,
+                p[θ] ≥ 0,  u_z free.
+
+Its optimum equals `deficiency(e, e′)`, providing the sharpest possible separating
+witness for [`export_deficiency_lower_bound_witness`](@ref).
+"""
+function deficiency_lower_bound_model(e::Experiment, e′::Experiment)
+    _check_experiment_states(e, e′)
+    S = promote_type(eltype(e.likelihood), eltype(e′.likelihood))
+    T = _number_type(S)
+    L, Lt = T.(e.likelihood), T.(e′.likelihood)
+    nz, nθ = size(L)
+    nt = size(Lt, 1)
+    model = JuMP.GenericModel{T}()
+    p = JuMP.@variable(model, [1:nθ], lower_bound = zero(T), base_name = "p")
+    W = JuMP.@variable(model, [1:nt, 1:nθ], lower_bound = zero(T), base_name = "W")
+    u = JuMP.@variable(model, [1:nz], base_name = "u")
+    simplex = JuMP.@constraint(model, sum(p) == one(T))
+    upper = JuMP.@constraint(model, [zt = 1:nt, θ = 1:nθ], W[zt, θ] - p[θ] <= zero(T))
+    best = JuMP.@constraint(model, [z = 1:nz, zt = 1:nt],
+                            u[z] - sum(L[z, θ] * W[zt, θ] for θ in 1:nθ) >= zero(T))
+    JuMP.@objective(model, Max,
+                    sum(Lt[zt, θ] * W[zt, θ] for zt in 1:nt, θ in 1:nθ) - sum(u))
+    return DecisionProgram(:deficiency_lower_bound, model, (; p, W, u),
+                           (; simplex, upper, best))
+end
+
+"""
+    export_deficiency_lower_bound_witness(io_or_path, e::Experiment, e′::Experiment;
+                                          epsilon=0//1, payoff=nothing, prior=nothing,
+                                          optimizer=nothing)
+
+Write a `"deficiency-witness/1"` document certifying that `deficiency(e, e′) > epsilon`
+(equivalently, `e` cannot simulate `e′` to within total variation `epsilon`).
+
+The Lean checker (`lake exe check_certificate`, theorem
+`Certificate.RawDeficiency.accepts_sound` in `Certificate/Deficiency.lean`) accepts the
+document when `e` and `e′` are column-stochastic, `prior` is a probability distribution,
+`payoff` has within-state spread at most `1` (`u(a, θ) − u(a′, θ) ≤ 1`), `gap` equals
+`value_with_information(problem, e′) − value_with_information(problem, e)`, and
+`epsilon < gap`; T6a then implies `¬ IsDeficientWithin e e′ epsilon`.
+
+When `payoff` and `prior` are omitted, they are computed automatically by solving
+[`deficiency_lower_bound_model`](@ref), attaining `gap == deficiency(e, e′)` in exact
+rational arithmetic. Nothing is written unless the exact check succeeds; otherwise
+`WitnessError` is thrown. Non-exact inputs throw `InexactCertificateError`.
+"""
+function export_deficiency_lower_bound_witness(dest, e::Experiment, e′::Experiment;
+                                               epsilon::Real=0 // 1, payoff=nothing,
+                                               prior=nothing, optimizer=nothing)
+    states = _check_experiment_states(e, e′)
+    _require_exact_entries("experiment e", e.likelihood)
+    _require_exact_entries("experiment e′", e′.likelihood)
+    _require_exact_entries("epsilon", epsilon)
+    (payoff === nothing) == (prior === nothing) ||
+        throw(ArgumentError("give both `payoff` and `prior`, or neither"))
+    nθ = length(states)
+    Q, p = if payoff === nothing
+        sol = solve_program(deficiency_lower_bound_model(e, e′); optimizer)
+        sol.status === :optimal ||
+            throw(LinearProgramError(:deficiency_lower_bound, sol.status))
+        psol = sol.values.p
+        Wsol = sol.values.W
+        nt = size(Wsol, 1)
+        Qsol = [iszero(psol[θ]) ? zero(Rational{BigInt}) :
+                Rational{BigInt}(Wsol[zt, θ] // psol[θ])
+                for zt in 1:nt, θ in 1:nθ]
+        Qsol, Rational{BigInt}[Rational{BigInt}(x) for x in psol]
+    else
+        _require_exact_entries("payoff", payoff)
+        _require_exact_entries("prior", prior)
+        size(payoff, 2) == nθ ||
+            throw(WitnessError("payoff has $(size(payoff, 2)) states for $nθ"))
+        length(prior) == nθ ||
+            throw(WitnessError("prior has $(length(prior)) states for $nθ"))
+        Rational{BigInt}.(payoff), Rational{BigInt}.(prior)
+    end
+    size(Q, 1) >= 1 || throw(WitnessError("payoff must have at least one action"))
+    all(>=(0), p) && isone(sum(p)) ||
+        throw(WitnessError("prior is not a valid probability distribution"))
+    for θ in 1:nθ
+        maximum(view(Q, :, θ)) - minimum(view(Q, :, θ)) <= 1 ||
+            throw(WitnessError("within-state payoff range in state $(states[θ]) " *
+                               "exceeds 1"))
+    end
+    actions = [Symbol(:a_, i) for i in axes(Q, 1)]
+    prob = DecisionProblem(PayoffTable(actions, states, Q), FiniteBelief(states, p))
+    gap = value_with_information(prob, e′) - value_with_information(prob, e)
+    eps_rat = Rational{BigInt}(epsilon)
+    eps_rat < gap ||
+        throw(WitnessError("witness gap $gap does not strictly exceed epsilon $eps_rat"))
+    text = string("{\n  \"schema\": \"", DEFICIENCY_WITNESS_SCHEMA, "\",\n  \"e\": ",
+                  _cert_matrix(e.likelihood), ",\n  \"e_prime\": ",
+                  _cert_matrix(e′.likelihood), ",\n  \"epsilon\": ",
+                  _cert_number(eps_rat), ",\n  \"payoff\": ", _cert_matrix(Q),
+                  ",\n  \"prior\": ", _cert_vector(p), ",\n  \"gap\": ",
+                  _cert_number(gap), "\n}\n")
     return _write_text(dest, text)
 end

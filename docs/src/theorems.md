@@ -40,6 +40,12 @@ that asserts the same property on random finite inputs.
 | `smoothAmbiguityMap_depends_on_generators`, `smoothAmbiguityMap_credalComp_ne_nested` | [`SmoothAmbiguityMap`](@ref): generator sensitivity and `is_algebra = false` | `test_monads.jl`, "SmoothAmbiguityMap: Lean counterexamples" |
 | `prune_redundant_lowerExpectation` | [`prune_generators`](@ref) on [`CredalHull`](@ref) | `test_monads.jl`, "prune_generators" |
 | `stochasticDominance_order2_subset_order1`, `stochasticDominance_order1_nonempty`, `stochasticDominance_order2_nonempty` | [`rule_selection`](@ref) for `StochasticDominance` | `test_selection.jl`, "StochasticDominance" |
+| `paretoFilter_minkowskiSum_eq`, `paretoFilter_scale_eq`, `paretoFilter_weightedMinkowski_eq`, `exists_mem_paretoFilter_ge`, `scalarisation_mem_paretoFilter` | [`pareto_frontier`](@ref), [`pareto_sum`](@ref), [`pareto_pullback`](@ref), [`open_pareto_front`](@ref), [`pareto_compose`](@ref) | `test_phase5.jl`, "Pareto-front composition (S3)" |
+| `transportedAlgebra_pullback`, `transportedAlgebra_monotoneAt`, `caraCE_pure`, `caraCE_bind`, `cara_twoStage_flat_eq_nested`, `cara_twoStage_backward_optimal` | [`TransportedAlgebra`](@ref), [`cara_algebra`](@ref), `structure_map(::ExponentialUtility)` | `test_phase5.jl`, "CARA transported algebra (C4)" |
+| `horizonFlatValue_eq_nested`, `horizonFlatValue_backwardPolicy_optimal`, `horizonFlatValue_optimal_expectation`, `horizonFlatValue_optimal_worstCase` | [`backward_induction`](@ref) across arbitrary finite horizons `n` | `test_phase5.jl`, "arbitrary-horizon flat backward induction" |
+| `isGarblingOf_condIndep`, `evsi_condIndep_eq`, `evsi_marginal_zero_of_condIndep`, `evsi_duplicate_eq`, `evsi_independent_eq_zero` | [`observation_can_matter`](@ref) (`false` implies zero marginal VOI) | `test_structural.jl`, `test_phase5.jl` |
+| `Certificate.RawDeficiency.accepts_sound` | [`deficiency_lower_bound_model`](@ref), [`export_deficiency_lower_bound_witness`](@ref) | `test_certificates.jl`, "deficiency lower-bound witness" and the Lean round trip |
+| `randomisedPolicyLowerValue_garble`, `exists_lifted_policy_eq_of_garbling`, `exists_committed_policy_ge_actNow`, `dilation_committed_ge_actNow` (in `DecisionAnalysisProofs`) | [`committed_gamma_maximin_model`](@ref), [`committed_robust_evsi`](@ref) | `test_phase5.jl`, "committed Γ-maximin (T13b)" |
 
 ## Where the Julia definitions differ from the Lean ones
 
@@ -56,13 +62,14 @@ that asserts the same property on random finite inputs.
   ([`utility_range`](@ref)), which is at least as large: the bound is valid and can be
   looser. The chain certificate takes the range as an argument, and DecisionAnalysis's
   `largest_action_range` gives the sharper one.
-- **Sequential problems.** The Lean theorems are for two stages (and, in nested form, for
-  any horizon with Markov decision rules). The Julia functions take any number of stages and
-  history-dependent policies; beyond two stages the agreement of backward induction with
-  exhaustive search is tested, not proved.
+- **Sequential problems.** The Lean theorems prove arbitrary-horizon (`n : ℕ`) flat = nested
+  equivalence and flat optimality of backward induction for Markov decision rules
+  (`MultiStageFlat.lean`) and two-stage CARA certainty equivalents
+  (`TransportedAlgebra.lean`). The Julia functions also accept general history-dependent
+  policies, whose agreement with exhaustive search is tested.
 - **The credal monad.** Lean has the composition law of the lower pullback for a fixed
   index type, not the monad. Julia implements the monad on generator lists, with its laws
   holding up to equality of hulls ([`same_hull`](@ref)), which is tested.
 - **Not formalised**: the strategy programme for several decisions and its composition, the
-  fidelity read-off for a general wiring diagram, the structural value-of-information test,
-  and `evaluate` as the unique functor out of a free Markov category.
+  fidelity read-off for a general wiring diagram, and `evaluate` as the unique functor out
+  of a free Markov category (`effectFunctor` is proved toward it).

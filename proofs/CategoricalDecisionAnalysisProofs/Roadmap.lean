@@ -14,18 +14,18 @@ part of the default target.
 | C1 | Imported (`FiniteKernelsProofs.FinStoch.instMarkovCategory`). Nothing reproved. |
 | C2 | Proved: generic laws, instances `Id`, `D`, `P⁺` (min and max), agreement with the core. |
 | C3 | Proved, in joint form and in normalised form with zero rows off the support. |
-| C4 | Proved in part: affine maps are exactly the maps commuting with expectation. The clause "certainty equivalent is the transported structure" is not formalised. |
+| C4 | Proved: affine maps are exactly the maps commuting with expectation (`Interchange.lean`), generic algebra transport `transportedAlgebra` satisfies Eilenberg-Moore laws, and CARA (`r > 0`) certainty equivalent satisfies unit, bind, and two-stage flat backward-induction optimality (`TransportedAlgebra.lean`). |
 | C4b | Proved: `max` over actions is oplax (convex); EVPI, EVSI, EVPPI are interchange gaps. |
 | C5 | Proved for lower expectations over generators; looseness and non-commutativity by instance. The convex-semilattice presentation and its "unique base" are not formalised. |
 | C6 | Proved for expected regret, with the gap and the equality case. Nothing for maximum regret. |
 | C7a | Proved for two stages (product of selection functions) and, for any horizon, in nested form. |
-| C7b | Proved for two stages generically; expectation, worst case and best case instantiated. |
+| C7b | Proved for two stages (`Sequential.lean`) and for arbitrary finite horizon `n : ℕ` (`MultiStageFlat.lean`: flat = nested and flat optimality of backward induction for expectation and worst case). |
 | C7c | Proved by explicit instances for CVaR (level 3/4) and minimax regret. |
-| C8 | Proved (`Monotone` on both preorders; Lipschitz in two-sided deficiency). |
+| C8 | Proved (`Monotone` on both preorders; Lipschitz in two-sided deficiency; soundness of structural zero-VOI `observation_can_matter` in `StructuralVOI.lean`). |
 | C9 | Not attempted. See below. |
 | T11 | Proved for composition, tensor and chains on one type, with the loss bounds. |
-| S1a | Proved for feasibility (`IsDeficientWithin`), payoffs in `[0, 1]`. |
-| S3 | Not attempted. See below. |
+| S1a | Proved for feasibility (`IsDeficientWithin`), payoffs in `[0, 1]`, plus proved decidable lower-bound certificate checker `"deficiency-witness/1"` (`Certificate/Deficiency.lean`). |
+| S3 | Proved (`ParetoComposition.lean`): `paretoFilter` commutes with Minkowski addition, positive scaling, and nonnegative stochastic kernel pullbacks, with external stability and positive-scalarisation membership. |
 | Compiler correctness | Proved for one decision with a finite observation (linear case). |
 
 ## Statements of the plan that were corrected or sharpened
@@ -72,12 +72,10 @@ part of the default target.
   structure-preserving map without it. What is proved towards it: the three laws `evaluate`
   must satisfy on effects (`effectPullback_id`, `effectPullback_comp`,
   `effectPullback_tensor`), assembled as `effectFunctor : FinStochᵒᵖ ⥤ Type`.
-* **S3** (optimisation composes at the level of Pareto fronts of open diagrams). Not
-  attempted; no definition of an open decision diagram is formalised here.
-* **Backward induction beyond two stages, flat form.** `horizonPolicyValue_le_backwardValue`
-  is for the nested value and Markov decision rules. The equality of nested and flat values
-  over trajectories of length `n > 2`, and history-dependent policies, are not proved (the
-  two-stage proof iterates, but the trajectory type has not been set up).
+* **History-dependent policies beyond Markov decision rules.** `MultiStageFlat.lean` proves
+  arbitrary-horizon (`n : ℕ`) flat = nested equivalence and flat optimality of backward
+  induction for Markov policies; general non-Markovian history-dependent policies are not
+  formalised.
 * **CVaR.** `cvar` is the Rockafellar-Uryasev objective maximised over the atoms. Not proved:
   that the maximum over all thresholds is attained at an atom, that it equals the sorted-tail
   value computed by `DecisionAnalysis.jl`, or anything at levels other than `3/4`. The
@@ -133,10 +131,10 @@ Each line names a proved result and what it asks of `CategoricalDecisionAnalysis
   fold with `+` over both composition and tensor; it should check that approximate boxes are
   normalised (see above). `decision_loss_chain_le` gives the constant `2 B` with `B` the
   largest row range of the payoff table, as in the core.
-* `isDeficientWithin_iff_forall_valueWithInformation_le`: a deficiency value is certified from
-  below by a decision problem with payoffs in `[0, 1]` and one action per signal of `e'`; a
-  "not within ε" witness could be exported in the same way as the core's
-  `"not-garbling-witness/1"`.
+* `isDeficientWithin_iff_forall_valueWithInformation_le`, `Certificate.RawDeficiency.accepts_sound`:
+  a deficiency value is certified from below by a decision problem with within-state payoff
+  spread at most `1`; **done in Julia & Lean** as `"deficiency-witness/1"`
+  (`export_deficiency_lower_bound_witness`, `Certificate/Deficiency.lean`).
 * `Labelling.toExperiment_monotone`: the partition preorder embeds monotonically in the
   experiment preorder, so one implementation of "is at least as informative" (garbling)
   serves both, and a refinement test is a cheap sufficient check before the linear programme.

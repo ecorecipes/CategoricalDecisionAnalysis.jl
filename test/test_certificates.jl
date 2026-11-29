@@ -128,16 +128,80 @@ lean_available() = get(ENV, "CATEGORICALDECISIONANALYSIS_LEAN", "") == "1"
                                                                      errors=[1 // 5])
     end
 
+    @testset "deficiency lower-bound witness" begin
+        e_uninf = Experiment(Rational{Int}[1 1])
+        e_perf = Experiment(Rational{Int}[1 0; 0 1])
+        io = IOBuffer()
+        @test export_deficiency_lower_bound_witness(io, e_uninf, e_perf;
+                                                    epsilon=2 // 5) === nothing
+        text = String(take!(io))
+        doc = JSON.parse(text)
+        @test doc["schema"] == DEFICIENCY_WITNESS_SCHEMA == "deficiency-witness/1"
+        @test doc["epsilon"] == "2/5"
+        @test doc["gap"] == "1/2"
+        # Explicit payoff/prior matches the hand-written Lean fixture identically
+        io_hand = IOBuffer()
+        @test export_deficiency_lower_bound_witness(io_hand, e_uninf, e_perf;
+                                                    epsilon=2 // 5,
+                                                    payoff=Rational{Int}[1 0; 0 1],
+                                                    prior=Rational{Int}[1 // 2, 1 // 2]) ===
+              nothing
+        hand = joinpath(fixtures, "deficiency_strict_lower_bound.json")
+        isfile(hand) && @test JSON.parse(String(take!(io_hand))) == JSON.parsefile(hand)
+
+        # Dual LP attains exact deficiency(e, e′) on random experiment pairs!
+        for _ in 1:15
+            e1 = Experiment(rational_kernel(rng, 2, 3))
+            e2 = Experiment(rational_kernel(rng, 2, 3))
+            d = deficiency(e1, e2)
+            sol = solve_program(deficiency_lower_bound_model(e1, e2))
+            @test sol.status === :optimal
+            @test sol.objective == d
+            if d > 0
+                io_r = IOBuffer()
+                export_deficiency_lower_bound_witness(io_r, e1, e2; epsilon=d // 2)
+                dr = JSON.parse(String(take!(io_r)))
+                @test parse_rational(dr["gap"]) == d
+            end
+        end
+
+        # Refusals: epsilon >= deficiency, range > 1, non-exact inputs
+        io_bad = IOBuffer()
+        @test_throws WitnessError export_deficiency_lower_bound_witness(io_bad, e_uninf,
+                                                                        e_perf;
+                                                                        epsilon=1 // 2)
+        @test isempty(take!(io_bad))
+        @test_throws WitnessError export_deficiency_lower_bound_witness(IOBuffer(), e_uninf,
+                                                                        e_perf;
+                                                                        epsilon=4 // 5,
+                                                                        payoff=Rational{Int}[2 0;
+                                                                                             0 2],
+                                                                        prior=Rational{Int}[1 // 2,
+                                                                                            1 // 2])
+        @test_throws InexactCertificateError export_deficiency_lower_bound_witness(IOBuffer(),
+                                                                                   Experiment([1.0 1.0]),
+                                                                                   Experiment([1.0 0.0;
+                                                                                               0.0 1.0]);
+                                                                                   epsilon=2 //
+                                                                                           5)
+    end
+
     @testset "files, and the Lean checker" begin
         exact = [[9//10 1//5; 1//10 4//5], [1//2 1//2; 1//2 1//2]]
         approx = [[4//5 1//5; 1//5 4//5], [3//5 1//2; 2//5 1//2]]
+        e_uninf = Experiment(Rational{Int}[1 1])
+        e_perf = Experiment(Rational{Int}[1 0; 0 1])
         mktempdir() do dir
             files = Dict("policy" => joinpath(dir, "policy.json"),
-                         "fidelity" => joinpath(dir, "fidelity.json"))
+                         "fidelity" => joinpath(dir, "fidelity.json"),
+                         "deficiency" => joinpath(dir, "deficiency.json"))
             export_policy_certificate(files["policy"], problem, experiment)
             export_fidelity_chain_certificate(files["fidelity"], exact, approx; range=10)
+            export_deficiency_lower_bound_witness(files["deficiency"], e_uninf, e_perf;
+                                                  epsilon=2 // 5)
             @test JSON.parsefile(files["policy"])["value"] == "39/50"
             @test JSON.parsefile(files["fidelity"])["bound"] == "4"
+            @test JSON.parsefile(files["deficiency"])["gap"] == "1/2"
             proofs = joinpath(dirname(@__DIR__), "proofs")
             built = isdir(joinpath(proofs, ".lake", "build"))
             if !(lean_available() && Sys.which("lake") !== nothing && built)
@@ -156,7 +220,8 @@ lean_available() = get(ENV, "CATEGORICALDECISIONANALYSIS_LEAN", "") == "1"
                 end
                 # a tampered copy of each must be refused
                 tampered = Dict("policy" => ("\"value\": \"39/50\"" => "\"value\": \"4/5\""),
-                                "fidelity" => ("\"bound\": \"4\"" => "\"bound\": \"3\""))
+                                "fidelity" => ("\"bound\": \"4\"" => "\"bound\": \"3\""),
+                                "deficiency" => ("\"epsilon\": \"2/5\"" => "\"epsilon\": \"1/2\""))
                 for (kind, change) in tampered
                     text = read(files[kind], String)
                     @test occursin(first(change), text)

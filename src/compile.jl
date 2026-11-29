@@ -243,6 +243,109 @@ function solve_policy_program(p::DecisionPipeline; constraints=ExpectationConstr
                           all(x -> iszero(x) || isone(x), π), sol.exact, sol.route)
 end
 
+# Committed Γ-maximin randomised policy programme (Lean T13b, Finite/Commitment.lean)
+# -----------------------------------------------------------------------------------
+
+function _credal_priors(problem::DecisionProblem, operation::Symbol)
+    b = problem.belief
+    b isa CredalSet && return b.points
+    b isa FiniteBelief && return [b.probabilities]
+    b isa SampleBelief && return [b.weights]
+    b isa PointBelief &&
+        return [[s == b.state ? 1 // 1 : 0 // 1 for s in problem.payoff.states]]
+    throw(BeliefFormError(operation, nameof(typeof(b)),
+                          "committed Γ-maximin requires a CredalSet or probabilistic belief"))
+end
+
+"""
+    committed_gamma_maximin_model(problem::DecisionProblem, experiment::Experiment)
+        -> DecisionProgram
+
+The linear programme for **ex ante commitment to a randomised decision rule** under
+`GammaMaximin` (Lean theorem T13b, `DecisionAnalysisProofs/Finite/Commitment.lean`):
+
+    maximise    t
+    subject to  Σ_a π[a, z] = 1                                      for every signal z,
+                Σ_{a, z, θ} p_k(θ) L[z, θ] Q[a, θ] π[a, z] − t ≥ 0   for every prior p_k,
+                π[a, z] ≥ 0,  t free.
+
+Unlike uncommitted posterior updating (`robust_evsi`), which can suffer negative value of
+information under dilation (T13), committing ex ante to a stochastic policy restores
+Blackwell monotonicity and nonnegativity (`exists_lifted_policy_eq_of_garbling`,
+`exists_committed_policy_ge_actNow`). Exact in, exact out on rationals.
+"""
+function committed_gamma_maximin_model(problem::DecisionProblem, experiment::Experiment)
+    if experiment.states === nothing
+        size(experiment.likelihood, 2) == length(problem.payoff.states) ||
+            throw(ArgumentError("experiment has $(size(experiment.likelihood, 2)) states " *
+                                "for $(length(problem.payoff.states)) problem states"))
+    else
+        experiment.states == problem.payoff.states ||
+            throw(LabelMismatchError("states of experiment and payoff table",
+                                     problem.payoff.states, experiment.states))
+    end
+    priors = _credal_priors(problem, :committed_gamma_maximin_model)
+    Q = problem.payoff.Q[problem.feasible, :]
+    L = experiment.likelihood
+    na, nθ = size(Q)
+    nz = size(L, 1)
+    K = length(priors)
+    S = promote_type(eltype(Q), eltype(L), mapreduce(eltype, promote_type, priors))
+    T = _number_type(S)
+    Qt, Lt = T.(Q), T.(L)
+    model = JuMP.GenericModel{T}()
+    π = JuMP.@variable(model, [1:na, 1:nz], lower_bound = zero(T), base_name = "π")
+    t = JuMP.@variable(model, base_name = "t")
+    simplex = JuMP.@constraint(model, [z = 1:nz], sum(π[a, z] for a in 1:na) == one(T))
+    credal = map(1:K) do k
+        pk = T.(priors[k])
+        C = [sum(pk[θ] * Lt[z, θ] * Qt[a, θ] for θ in 1:nθ) for a in 1:na, z in 1:nz]
+        return JuMP.@constraint(model,
+                                sum(C[a, z] * π[a, z] for a in 1:na, z in 1:nz) - t >=
+                                zero(T))
+    end
+    JuMP.@objective(model, Max, t)
+    return DecisionProgram(:committed_gamma_maximin, model, (; π, t), (; simplex, credal))
+end
+
+"""
+    committed_robust_evsi(problem::DecisionProblem, experiment::Experiment;
+                          optimizer=nothing, kw...) -> NamedTuple
+
+Value of sample information under `GammaMaximin` with **ex ante commitment to a
+randomised policy** (backed by Lean theorem T13b, `Finite/Commitment.lean`).
+
+Solves [`committed_gamma_maximin_model`](@ref) for `experiment` (giving `informed` and
+optimal stochastic `policy[a, z]`) and for the uninformative experiment (giving
+`act_now`, the best signal-independent randomised rule, alongside `act_now_pure`, the
+best pure act-now action). Returns
+`(; value, gain_over_pure, act_now, act_now_pure, informed, policy, actions, signals,
+exact, route)`.
+
+Guaranteed `value = informed − act_now ≥ 0`, `gain_over_pure = informed − act_now_pure ≥ 0`,
+and monotone under Blackwell garbling — eliminating the negative-EVSI dilation anomaly
+of uncommitted `robust_evsi`.
+"""
+function committed_robust_evsi(problem::DecisionProblem, experiment::Experiment;
+                               optimizer=nothing, kw...)
+    sol_info = solve_program(committed_gamma_maximin_model(problem, experiment); optimizer,
+                             kw...)
+    sol_info.status === :optimal ||
+        throw(LinearProgramError(:committed_gamma_maximin, sol_info.status))
+    uninf = Experiment(ones(Int, 1, length(problem.payoff.states));
+                       signals=[:nothing_observed], states=problem.payoff.states)
+    sol_now = solve_program(committed_gamma_maximin_model(problem, uninf); optimizer, kw...)
+    sol_now.status === :optimal ||
+        throw(LinearProgramError(:committed_gamma_maximin, sol_now.status))
+    act_now_pure = maximum(aggregate(LowerExpectation(), problem))
+    act_now = sol_now.objective
+    informed = sol_info.objective
+    return (; value=informed - act_now, gain_over_pure=informed - act_now_pure, act_now,
+            act_now_pure, informed, policy=sol_info.values.π,
+            actions=feasible_actions(problem), signals=copy(experiment.signals),
+            exact=sol_info.exact && sol_now.exact, route=sol_info.route)
+end
+
 # Strategy programmes
 # -------------------
 

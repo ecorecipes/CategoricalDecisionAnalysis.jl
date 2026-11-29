@@ -1052,6 +1052,43 @@ structure_map(a::SmoothAmbiguity) = SmoothAmbiguityMap(a.phi, a.inverse, a.weigh
 structure_map(a::CVaR) = CVaRMap(a.α)
 structure_map(a::Quantile) = QuantileMap(a.α)
 
+"""
+    cara_algebra(r::Real) -> TransportedAlgebra
+
+The constant-absolute-risk-aversion (CARA) certainty-equivalent Eilenberg-Moore algebra
+of the [`DistributionMonad`](@ref) at risk aversion `r`:
+`α(m) = -(1/r) log(Σ_x m(x) exp(-r x))` (and the mean at `r = 0`).
+
+Constructed as a [`TransportedAlgebra`](@ref) on [`ExpectationAlgebra`](@ref) with
+`translation_equivariant = true`, so `is_algebra`, `is_monotone`,
+`is_translation_equivariant`, and `admits_backward_induction` are all `true` (Lean C4
+certainty-equivalent clause, `Finite/TransportedAlgebra.lean`: `caraCE_pure`,
+`caraCE_bind`, `cara_twoStage_flat_eq_nested`, `cara_twoStage_backward_optimal`).
+"""
+function cara_algebra(r::Real)
+    isfinite(r) || throw(ArgumentError("CARA risk aversion must be finite, got $r"))
+    rf = Float64(r)
+    iszero(rf) && return TransportedAlgebra(ExpectationAlgebra(), float, float;
+                                            translation_equivariant=true)
+    φ = x -> -expm1(-rf * float(x)) / rf
+    φ_inv = y -> -log1p(-rf * float(y)) / rf
+    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant=true)
+end
+
+function structure_map(u::ExponentialUtility)
+    u.worst === nothing && return cara_algebra(u.risk_aversion)
+    φ = x -> DecisionAnalysis._value(u, x)
+    φ_inv = y -> certainty_equivalent(u, [y])
+    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant=false)
+end
+
+function structure_map(u::LinearUtility)
+    u.worst === nothing && return ExpectationAlgebra()
+    φ = x -> DecisionAnalysis._value(u, x)
+    φ_inv = y -> certainty_equivalent(u, [y])
+    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant=true)
+end
+
 function admits_backward_induction(a::AbstractAggregator)
     return admits_backward_induction(structure_map(a))
 end

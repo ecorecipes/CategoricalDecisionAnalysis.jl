@@ -15,6 +15,11 @@ Reads one JSON document, parses it with `Lean.Json.parse`, and dispatches on its
   and a bound on the total variation between their columns; decided by
   `Certificate.checkFidelity` (`Certificate/Fidelity.lean`, theorem
   `RawFidelity.accepts_sound`: the decision loss is at most `bound = 2 · range · Σ error`).
+* `"deficiency-witness/1"`: `{"e", "e_prime", "epsilon", "payoff", "prior", "gap"}`, a
+  separating payoff table of within-state range at most `1` and a probability prior whose
+  value gap `valueWithInformation(e') - valueWithInformation(e) > epsilon`; decided by
+  `Certificate.checkDeficiency` (`Certificate/Deficiency.lean`, theorem
+  `RawDeficiency.accepts_sound`: `¬ IsDeficientWithin e e' epsilon`).
 
 Every number is a JSON string `"n/d"` or `"n"` (a JSON integer is also accepted). The exit
 code is 0 exactly when the document is well formed and the proved checker accepts it; 1 when
@@ -27,6 +32,7 @@ conjuncts. The schemas are documented in `docs/src/certificates.md`; the package
 -/
 import CategoricalDecisionAnalysisProofs.Certificate.Policy
 import CategoricalDecisionAnalysisProofs.Certificate.Fidelity
+import CategoricalDecisionAnalysisProofs.Certificate.Deficiency
 import Lean.Data.Json.Parser
 
 open Lean DecisionAnalysisProofs DecisionAnalysisProofs.Certificate
@@ -102,6 +108,18 @@ def decodeFidelity (j : Json) : Except String RawFidelity := do
   let bound ← ratOfJson (← field j "bound")
   pure { nStates := n, boxes, range, bound }
 
+def decodeDeficiency (j : Json) : Except String RawDeficiency := do
+  let e ← ratMatrix (← field j "e")
+  let ePrime ← ratMatrix (← field j "e_prime")
+  let epsilon ← ratOfJson (← field j "epsilon")
+  let payoff ← ratMatrix (← field j "payoff")
+  let prior ← ratList (← field j "prior")
+  let gap ← ratOfJson (← field j "gap")
+  requireRect "e" e e.length prior.length
+  requireRect "e_prime" ePrime ePrime.length prior.length
+  requireRect "payoff" payoff payoff.length prior.length
+  pure { e, ePrime, epsilon, payoff, prior, gap }
+
 def runPolicy (j : Json) : IO UInt32 := do
   match decodePolicy j with
   | .error e => IO.eprintln s!"malformed policy certificate: {e}"; return 2
@@ -141,6 +159,23 @@ def runFidelity (j : Json) : IO UInt32 := do
     else
       return 1
 
+def runDeficiency (j : Json) : IO UInt32 := do
+  match decodeDeficiency j with
+  | .error e => IO.eprintln s!"malformed deficiency witness: {e}"; return 2
+  | .ok r =>
+    IO.println s!"schema: deficiency-witness/1"
+    IO.println s!"actions: {r.nActions}, states: {r.nStates}, signals(e): {r.nSignalsE}, signals(e'): {r.nSignalsEPrime}"
+    IO.println s!"prior valid: {verdict (decide (NonnegPrior r.p ∧ NormalisedPrior r.p))}"
+    IO.println s!"kernels stochastic: {verdict (decide (StochasticKernel r.ke ∧ StochasticKernel r.kePrime))}"
+    IO.println s!"within-state payoff range <= 1: {verdict (decide (∀ θ a a', r.u a θ - r.u a' θ ≤ 1))}"
+    let ok := checkDeficiency r
+    IO.println s!"accepted: {if ok then "yes" else "no"}"
+    if ok then
+      IO.println "theorem Certificate.RawDeficiency.accepts_sound: applies"
+      return 0
+    else
+      return 1
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | [path] =>
@@ -153,6 +188,7 @@ def main (args : List String) : IO UInt32 := do
         match (field j "schema").bind fun s => s.getStr? with
         | .ok "policy-certificate/1" => runPolicy j
         | .ok "fidelity-chain-certificate/1" => runFidelity j
+        | .ok "deficiency-witness/1" => runDeficiency j
         | .ok s => IO.eprintln s!"unknown schema {s.quote}"; return 2
         | .error e => IO.eprintln s!"malformed document: {e}"; return 2
   | _ =>

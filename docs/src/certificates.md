@@ -1,6 +1,6 @@
 # Certificates
 
-Two JSON documents that this package exports and that the Lean checker in `proofs/`
+Three JSON documents that this package exports and that the Lean checker in `proofs/`
 decides with proved checkers:
 
 ```sh
@@ -67,9 +67,34 @@ error on the prior. The theorems `decision_loss_comp_le`, `decision_loss_tensor_
 `decision_loss_chain_le` cover them; [`fidelity_bound`](@ref) computes the bound for a
 general pipeline, with no certificate.
 
+## `"deficiency-witness/1"`
+
+Written by [`export_deficiency_lower_bound_witness`](@ref): a self-contained lower-bound
+certificate proving `deficiency(e, e′) > epsilon` (equivalently
+`¬ IsDeficientWithin e e′ epsilon`) via a separating decision problem of within-state
+payoff range at most `1`.
+
+| Field | Type | Meaning |
+|:--|:--|:--|
+| `schema` | string | `"deficiency-witness/1"` |
+| `e` | matrix, signals(e) × states | `e[z][θ] = P(z | θ)`; column-stochastic |
+| `e_prime` | matrix, signals(e′) × states | `e_prime[z′][θ] = P(z′ | θ)`; column-stochastic |
+| `epsilon` | number | claimed strict lower bound on `deficiency(e, e′)` |
+| `payoff` | matrix, actions × states | separating payoff table with within-state range `≤ 1` |
+| `prior` | vector, states | probability prior `p(θ)` |
+| `gap` | number | exact value gap `value_with_information(e′) − value_with_information(e)` |
+
+The checker accepts when there is at least one action, the shapes agree, `prior` is a
+probability distribution, both `e` and `e_prime` are column-stochastic, every state's
+payoff spread `payoff[a][θ] − payoff[a′][θ] ≤ 1`, `gap` equals the exact value difference,
+and `epsilon < gap`. Then (theorem `Certificate.RawDeficiency.accepts_sound`, from T6a
+with `B = 1`) `¬ IsDeficientWithin e e′ epsilon`. By default the exporter solves
+[`deficiency_lower_bound_model`](@ref), which attains `gap == deficiency(e, e′)` in exact
+rational arithmetic.
+
 ## Checking from Julia
 
-`test/test_certificates.jl` exports both documents, compares them with the hand-written
-fixtures of `proofs/certificate-fixtures/`, and, with
+`test/test_certificates.jl` exports all three documents, compares them with the
+hand-written fixtures of `proofs/certificate-fixtures/`, and, with
 `CATEGORICALDECISIONANALYSIS_LEAN=1`, `lake` on the path and `proofs/` built, runs the
 Lean checker on the exported files and on tampered copies, which must be refused.

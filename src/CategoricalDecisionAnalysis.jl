@@ -89,7 +89,8 @@ export UncertaintyMonad, IdentityMonad, DistributionMonad, PowersetMonad, Credal
        monad_unit, monad_bind, monad_map, monad_join, in_hull, same_hull,
        StructureMap, IdentityAlgebra, ExpectationAlgebra,
        InfimumAlgebra, SupremumAlgebra, LowerExpectationAlgebra, UpperExpectationAlgebra,
-       TotalRewardAlgebra, TransportedAlgebra, HurwiczMap, LaplaceMap, CVaRMap,
+       TotalRewardAlgebra, TransportedAlgebra, cara_algebra, HurwiczMap, LaplaceMap,
+       CVaRMap,
        QuantileMap, AlphaMaxminMap, SmoothAmbiguityMap, RestrictedMap, monad_of, is_algebra,
        is_monotone,
        is_translation_equivariant, admits_backward_induction, algebra_unit_defect,
@@ -126,15 +127,21 @@ export jensen_shannon_distance, kernel_distance, utility_range, total_error,
        fidelity_bound
 # compile.jl
 export ExpectationConstraint, expectation_constraint, chance_constraint, policy_program,
-       PolicySolution, solve_policy_program, StrategyProgram, strategy_program,
+       PolicySolution, solve_policy_program, committed_gamma_maximin_model,
+       committed_robust_evsi, StrategyProgram, strategy_program,
        open_strategy_program, StrategySolution, solve_strategy_program
 # structural.jl
 export with_observation, observation_can_matter
+# pareto_compose.jl
+export ParetoFrontValue, pareto_frontier, pareto_sum, pareto_pullback, open_pareto_front,
+       pareto_compose
 # certificates.jl
 export POLICY_CERTIFICATE_SCHEMA, FIDELITY_CHAIN_CERTIFICATE_SCHEMA,
-       export_policy_certificate, export_fidelity_chain_certificate
+       DEFICIENCY_WITNESS_SCHEMA, export_policy_certificate,
+       export_fidelity_chain_certificate, deficiency_lower_bound_model,
+       export_deficiency_lower_bound_witness
 # bridges.jl
-export finite_kernel
+export finite_kernel, adaptive_pipeline, waiting_pipeline, scenario_pipeline
 
 include("errors.jl")
 include("monads.jl")
@@ -143,6 +150,7 @@ include("conditionals.jl")
 include("selection.jl")
 include("information.jl")
 include("pipelines.jl")
+include("pareto_compose.jl")
 include("fidelity.jl")
 include("compile.jl")
 include("structural.jl")

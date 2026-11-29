@@ -39,3 +39,17 @@ Two boxes on two states, each with total-variation error `1/10`; range `10`; bou
 | `reject_fidelity_not_stochastic.json` | a column of an approximate kernel sums to `11/10` | rejected (exit 1) |
 | `reject_fidelity_negative_range.json` | range `-10`, bound `-4` | rejected (exit 1) |
 | `malformed_fidelity_not_square.json` | an approximate kernel is `2 × 3` | malformed (exit 2) |
+
+## `deficiency-witness/1`
+
+Uninformative experiment `e = [[1, 1]]` against the perfectly informative experiment
+`e_prime = [[1, 0], [0, 1]]` on two states with prior `(1/2, 1/2)` and separating payoff
+`[[1, 0], [0, 1]]` (within-state range `1`, value gap `1/2`; exact deficiency is `1/2`).
+
+| File | Content | Expected |
+|:--|:--|:--|
+| `deficiency_strict_lower_bound.json` | `epsilon = 2/5 < 1/2`, exact gap `1/2` | accepted (exit 0) |
+| `reject_deficiency_not_strict.json` | `epsilon = 1/2`, not strictly below `gap = 1/2` | rejected (exit 1) |
+| `reject_deficiency_range_too_large.json` | payoffs scaled by `2` (within-state range `2 > 1`) | rejected (exit 1) |
+| `reject_deficiency_wrong_gap.json` | claimed `gap = 3/5`, true gap `1/2` | rejected (exit 1) |
+| `malformed_deficiency_ragged.json` | second row of `e_prime` has length 1 | malformed (exit 2) |
