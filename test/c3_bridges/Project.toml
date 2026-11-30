@@ -1,0 +1,41 @@
+[deps]
+BayesianNetworkFormats = "590d4596-919e-4d5f-b4a5-097a6400eab8"
+BayesianNetworkInference = "195c3fd5-7fa7-45ed-aaa0-a92a9a2fe9e5"
+BayesianNetworkLearning = "c6f86d51-2ece-4d71-8f22-93eafaa418c3"
+BayesianNetworks = "47d2e50c-3d9a-425e-96fd-023c794d3c65"
+CategoricalBayesianNetworks = "83c8271f-e735-439d-be5f-7ff3e7e4c690"
+CategoricalDecisionAnalysis = "b9c7fdfb-c0ad-439e-95de-82bcdae34bd2"
+CategoricalInfluenceDiagrams = "50ddae4b-1815-42e3-91f0-2e911b0f75ff"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
+EcologicalMonitoring = "1696a08e-021a-45e1-98bc-6d19b02d7a40"
+ExpertElicitation = "9c78b49a-bc65-4265-a875-57edaa317240"
+FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
+HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
+InfluenceDiagrams = "cd3dbe2d-275d-4a8e-841a-d44f7f7abf07"
+MarkovCategories = "89535b7d-47b5-4a7c-ab85-485cba9d75b9"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+StructuredPopulationCore = "33358fd2-7d60-4541-bded-caea801370e0"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+BayesianNetworkFormats = {url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"}
+BayesianNetworkInference = {url = "https://github.com/ecorecipes/BayesianNetworkInference.jl"}
+BayesianNetworkLearning = {url = "https://github.com/ecorecipes/BayesianNetworkLearning.jl"}
+BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
+CategoricalBayesianNetworks = {url = "https://github.com/ecorecipes/CategoricalBayesianNetworks.jl"}
+CategoricalDecisionAnalysis = {path = "../.."}
+CategoricalInfluenceDiagrams = {url = "https://github.com/ecorecipes/CategoricalInfluenceDiagrams.jl"}
+DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
+EcologicalInterfaces = {rev = "main", url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
+EcologicalMonitoring = {url = "https://github.com/ecorecipes/EcologicalMonitoring.jl"}
+ExpertElicitation = {url = "https://github.com/ecorecipes/ExpertElicitation.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
+InfluenceDiagrams = {url = "https://github.com/ecorecipes/InfluenceDiagrams.jl"}
+MarkovCategories = {url = "https://github.com/ecorecipes/MarkovCategories.jl"}
+ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
+StructuredPopulationCore = {url = "https://github.com/ecorecipes/ProjectionModels.jl"}
+
+[compat]
+julia = "1.13"

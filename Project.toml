@@ -21,25 +21,36 @@ MarkovCategories = "89535b7d-47b5-4a7c-ab85-485cba9d75b9"
 ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 StructuredPopulationCore = "33358fd2-7d60-4541-bded-caea801370e0"
 
+[weakdeps]
+BayesianNetworkLearning = "c6f86d51-2ece-4d71-8f22-93eafaa418c3"
+EcologicalMonitoring = "1696a08e-021a-45e1-98bc-6d19b02d7a40"
+ExpertElicitation = "9c78b49a-bc65-4265-a875-57edaa317240"
+
 [sources]
-BayesianNetworkFormats = {url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"}
-BayesianNetworkInference = {url = "https://github.com/ecorecipes/BayesianNetworkInference.jl"}
-BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
-CategoricalBayesianNetworks = {url = "https://github.com/ecorecipes/CategoricalBayesianNetworks.jl"}
-CategoricalInfluenceDiagrams = {url = "https://github.com/ecorecipes/CategoricalInfluenceDiagrams.jl"}
-DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
-EcologicalInterfaces = {url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
-FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
-InfluenceDiagrams = {url = "https://github.com/ecorecipes/InfluenceDiagrams.jl"}
-MarkovCategories = {url = "https://github.com/ecorecipes/MarkovCategories.jl"}
-ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
-StructuredPopulationCore = {url = "https://github.com/ecorecipes/ProjectionModels.jl"}
+BayesianNetworkFormats = {rev = "main", url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"}
+BayesianNetworkInference = {rev = "main", url = "https://github.com/ecorecipes/BayesianNetworkInference.jl"}
+BayesianNetworks = {rev = "main", url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
+CategoricalBayesianNetworks = {rev = "main", url = "https://github.com/ecorecipes/CategoricalBayesianNetworks.jl"}
+CategoricalInfluenceDiagrams = {rev = "main", url = "https://github.com/ecorecipes/CategoricalInfluenceDiagrams.jl"}
+DecisionAnalysis = {rev = "main", url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
+EcologicalInterfaces = {rev = "main", url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
+FiniteKernels = {rev = "main", url = "https://github.com/ecorecipes/FiniteKernels.jl"}
+InfluenceDiagrams = {rev = "main", url = "https://github.com/ecorecipes/InfluenceDiagrams.jl"}
+MarkovCategories = {rev = "main", url = "https://github.com/ecorecipes/MarkovCategories.jl"}
+ResilienceCore = {rev = "main", url = "https://github.com/ecorecipes/ResilienceCore.jl"}
+StructuredPopulationCore = {rev = "main", url = "https://github.com/ecorecipes/ProjectionModels.jl"}
+
+[extensions]
+CategoricalDecisionAnalysisBNLearningExt = "BayesianNetworkLearning"
+CategoricalDecisionAnalysisElicitationExt = "ExpertElicitation"
+CategoricalDecisionAnalysisMonitoringExt = "EcologicalMonitoring"
 
 [compat]
 ACSets = "0.2.29"
 Aqua = "0.8"
 BayesianNetworkFormats = "0.1"
 BayesianNetworkInference = "0.1"
+BayesianNetworkLearning = "0.1"
 BayesianNetworks = "0.1"
 CDDLib = "0.10"
 CategoricalBayesianNetworks = "0.1"
@@ -48,6 +59,8 @@ Catlab = "0.17.6"
 Dates = "1"
 DecisionAnalysis = "0.1"
 EcologicalInterfaces = "0.1"
+EcologicalMonitoring = "0.1"
+ExpertElicitation = "0.1"
 FiniteKernels = "0.1"
 HiGHS = "1"
 InfluenceDiagrams = "0.1"
