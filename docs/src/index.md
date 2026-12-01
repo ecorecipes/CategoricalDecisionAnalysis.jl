@@ -20,7 +20,7 @@ CategoricalDecisionAnalysis
 | Value pullback | The expected (or worst-case, or lower-expected) utility at the input of a model, computed once for every kind of uncertainty | [`value_pullback`](@ref), [`interchange_gap`](@ref) |
 | Conditionals | Bayes' rule in which evidence of probability zero is a value | [`bayesian_inverse`](@ref), [`inverse_compose`](@ref) |
 | Selection functions | Decision rules as data, their product, and sequential problems | [`rule_selection`](@ref), [`selection_product`](@ref), [`backward_induction`](@ref), [`policy_search`](@ref) |
-| Information | Experiments and partitions as preorders, with value monotone on both | [`is_garbling`](@ref), [`refines`](@ref), [`information_value`](@ref), [`regret_coarsening`](@ref) |
+| Information | Experiments and partitions as preorders, with value monotone on both | `is_garbling`, [`refines`](@ref), [`information_value`](@ref), [`regret_coarsening`](@ref) |
 | Decision pipelines | A decision analysis as a typed diagram, its interpreters, and compositional multi-objective Pareto fronts | [`DecisionPipeline`](@ref), [`decision_pipeline`](@ref), [`evaluate`](@ref evaluate(::DecisionPipeline)), [`decision_problem`](@ref), [`value_of_information`](@ref), [`pareto_compose`](@ref) |
 | Fidelity | The loss from deciding with an approximate model, read off the diagram | [`kernel_distance`](@ref), [`fidelity_bound`](@ref) |
 | Programmes | A diagram compiled to a JuMP model (including committed Γ-maximin policies), with budget and chance constraints | [`policy_program`](@ref), [`strategy_program`](@ref), [`committed_robust_evsi`](@ref) |

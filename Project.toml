@@ -1,6 +1,6 @@
 name = "CategoricalDecisionAnalysis"
 uuid = "b9c7fdfb-c0ad-439e-95de-82bcdae34bd2"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
@@ -57,7 +57,7 @@ CategoricalBayesianNetworks = "0.1"
 CategoricalInfluenceDiagrams = "0.1"
 Catlab = "0.17.6"
 Dates = "1"
-DecisionAnalysis = "0.1"
+DecisionAnalysis = "0.1.2"
 EcologicalInterfaces = "0.1"
 EcologicalMonitoring = "0.1"
 ExpertElicitation = "0.1"

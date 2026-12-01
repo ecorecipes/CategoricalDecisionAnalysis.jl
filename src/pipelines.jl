@@ -1362,6 +1362,12 @@ function value_with_information(p::DecisionPipeline)
 end
 select(r::RuleSelection, p::DecisionPipeline; kw...) = select(r, decision_problem(p); kw...)
 
+_clamp_nonneg_voi(val::Real, ::Real; extra_tol::Real=0.0) = val
+function _clamp_nonneg_voi(val::AbstractFloat, scale::Real; extra_tol::Real=0.0)
+    tol = max(64 * eps(typeof(val)), 1e-12, extra_tol) * max(one(val), abs(float(scale)))
+    return (val < zero(val) && -tol <= val) ? zero(val) : val
+end
+
 """
     value_of_information(p::DecisionPipeline) -> NamedTuple
 
@@ -1377,10 +1383,22 @@ programme ([`policy_program`](@ref)) return.
 """
 function value_of_information(p::DecisionPipeline)
     problem = decision_problem(p)
+    obs = observation_experiment(p)
     v0 = act_now_value(problem)
-    informed = value_with_information(problem, observation_experiment(p))
-    perfect = v0 + evpi(problem)
-    return (; act_now=v0, informed, evsi=informed - v0, perfect, evpi=perfect - v0)
+    informed = value_with_information(problem, obs)
+    evpi_raw = evpi(problem)
+    perfect = v0 + evpi_raw
+    evsi_raw = informed - v0
+    if evsi_raw isa AbstractFloat || evpi_raw isa AbstractFloat
+        max_q = maximum(abs, problem.payoff.Q)
+        evsi_val = _clamp_nonneg_voi(evsi_raw, max(abs(informed), abs(v0), max_q);
+                                     extra_tol=1e-7)
+        evpi_val = _clamp_nonneg_voi(evpi_raw, max(abs(perfect), abs(v0), max_q))
+    else
+        evsi_val = evsi_raw
+        evpi_val = evpi_raw
+    end
+    return (; act_now=v0, informed, evsi=evsi_val, perfect, evpi=evpi_val)
 end
 
 # Provenance

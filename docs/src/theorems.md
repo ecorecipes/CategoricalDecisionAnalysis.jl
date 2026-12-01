@@ -27,7 +27,7 @@ that asserts the same property on random finite inputs.
 | `cvar_backward_induction_suboptimal`, `cvar_two_step_ne_one_step` | the refusal for CVaR ([`backward_induction_class`](@ref)) | `test_sequential.jl`, "CVaR: the Lean counterexample" (values 14/3 and 5) |
 | `minimaxRegret_backward_induction_suboptimal` | the refusal for minimax regret | `test_sequential.jl`, "minimax regret: the Lean counterexample" (values 9 and 6) |
 | `cvar` (Rockafellar-Uryasev over the atoms) | [`CVaRMap`](@ref), the sorted tail of DecisionAnalysis | `test_sequential.jl`, "Rockafellar-Uryasev over the atoms = the sorted tail" |
-| `valueWithInformation_monotone`, `evsi_monotone`, `evppi_monotone`, `Labelling.toExperiment_monotone` | [`information_value`](@ref), [`is_garbling`](@ref), [`refines`](@ref), [`partition_experiment`](@ref) | `test_information.jl`, the two "preorder" test sets |
+| `valueWithInformation_monotone`, `evsi_monotone`, `evppi_monotone`, `Labelling.toExperiment_monotone` | [`information_value`](@ref), `is_garbling`, [`refines`](@ref), [`partition_experiment`](@ref) | `test_information.jl`, the two "preorder" test sets |
 | `abs_valueWithInformation_sub_le` | [`value_gap_bound`](@ref), [`information_distance`](@ref) | `test_information.jl`, "deficiency" |
 | `expectedRegret_sub_coarseExpectedRegret`, `coarseRegret_le`, `coarseExpectedRegret_le_expectedRegret`, `coarseExpectedRegret_eq_expectedRegret_iff` | [`regret_coarsening`](@ref), [`coarsening_is_lossless`](@ref) | `test_information.jl`, "regret under coarsening (C6)" |
 | `totalVariation_garble_le`, `totalVariation_tensorKernel_le`, `totalVariation_chain_le` | [`kernel_distance`](@ref) | `test_fidelity.jl`, "sub-additive under composition and tensor" |

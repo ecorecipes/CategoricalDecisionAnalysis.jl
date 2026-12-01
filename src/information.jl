@@ -10,22 +10,6 @@
 #   value(e′) − value(e) ≤ largest_regret · δ(e, e′)                   (Lipschitz form)
 
 """
-    is_garbling(e′::Experiment, e::Experiment; kw...) -> Bool
-
-Whether `e′ ⪯ e` in the garbling (Blackwell) preorder on experiments over the same
-states: `e′` is `e` followed by a noisy channel, so `e′` tells no more than `e`. The
-relation is reflexive and transitive (theorem T0 of the Lean development), and two
-experiments can each be a garbling of the other without being equal, so it is a
-preorder and not a partial order.
-
-Decided by DecisionAnalysis's `garbling_result` (a linear programme; keywords such
-as `optimizer` are passed on), which also returns the witness matrix or, for an
-exact "no", a decision problem in which `e′` is worth strictly more.
-"""
-is_garbling(e′::Experiment, e::Experiment; kw...) = garbling_result(e′, e;
-                                                                    kw...).is_garbling
-
-"""
     refines(fine::AbstractVector, coarse::AbstractVector) -> Bool
 
 Whether the partition `fine` refines the partition `coarse`: two states in the same

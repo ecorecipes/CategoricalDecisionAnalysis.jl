@@ -24,7 +24,7 @@ name of DecisionAnalysis and gives the same numbers; what it adds is structure.
     [`backward_induction`](@ref), which refuses criteria that do not admit it, and by
     [`policy_search`](@ref).
   - **Information preorders** (`src/information.jl`): experiments under garbling
-    and partitions under refinement ([`is_garbling`](@ref), [`refines`](@ref)), value
+    and partitions under refinement (`is_garbling`, [`refines`](@ref)), value
     as a monotone map ([`information_value`](@ref)), and the regret transform under
     coarsening ([`regret_coarsening`](@ref)).
   - **Decision pipelines** (`src/pipelines.jl`): [`DecisionPipeline`](@ref), typed
@@ -115,7 +115,7 @@ export SelectionFunction, select, quantifier, argmax_selection, argmin_selection
        SequentialSolution, policy_law, policy_value, policy_search, backward_induction,
        optimal_plays
 # information.jl
-export is_garbling, refines, partition_experiment, information_value,
+export refines, partition_experiment, information_value,
        posterior_distribution, posterior_mean, value_at_posteriors, posterior_payoff,
        information_distance, value_gap_bound, RegretCoarsening, regret_coarsening,
        coarsening_is_lossless

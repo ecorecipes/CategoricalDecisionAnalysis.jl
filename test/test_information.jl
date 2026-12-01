@@ -30,6 +30,10 @@
         a = Experiment([1 0 0; 0 1 1])
         b = Experiment([1 1 0; 0 0 1])
         @test !is_garbling(a, b) && !is_garbling(b, a)
+        # Re-exported directly from DecisionAnalysis without duplication.
+        @test CDA.is_garbling === CDA.DecisionAnalysis.is_garbling
+        @test CDA.garbling_witness === CDA.DecisionAnalysis.garbling_witness
+        @test garbling_witness(e, flipped) == is_garbling_of(e, flipped)
     end
 
     @testset "refinement is a preorder and value is monotone on it" begin

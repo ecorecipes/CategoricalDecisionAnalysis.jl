@@ -369,4 +369,33 @@
               [:prior, :survey, :manager, :model, :reporting]
         @test all(b -> b.kind in BOX_KINDS, all_boxes)
     end
+
+    @testset "Float64 value_of_information guards negative-zero roundoff" begin
+        S4 = :state => [:s1, :s2, :s3, :s4]
+        Z3 = :signal => [:z1, :z2, :z3]
+        A2 = :action => [:dom, :sub]
+        p_f = [0.1, 0.2, 0.3, 0.4]
+        L_uninf = [0.1 0.1 0.1 0.1; 0.2 0.2 0.2 0.2; 0.7 0.7 0.7 0.7]
+        for U_dom in ([10.3 20.7 30.1 40.9; 1.0 2.0 3.0 4.0],
+                      [-10.3 -20.7 -30.1 -40.9; -100.0 -200.0 -300.0 -400.0])
+            pipe_f = decision_pipeline(belief_box(:prior, S4, p_f),
+                                       channel_box(:obs, S4, Z3, L_uninf),
+                                       policy_box(:mgr, Z3, A2),
+                                       utility_box(:u, (A2, S4), U_dom))
+            voi_f = value_of_information(pipe_f)
+            @test 0.0 <= voi_f.evsi <= 1e-12
+            @test 0.0 <= voi_f.evpi <= 1e-12
+        end
+
+        # Exact Rational pipeline remains exact Rational.
+        S2 = :state => [:s1, :s2]
+        Z2 = :signal => [:z1, :z2]
+        pipe_r = decision_pipeline(belief_box(:prior, S2, [3 // 5, 2 // 5]),
+                                   channel_box(:obs, S2, Z2, [1//2 1//2; 1//2 1//2]),
+                                   policy_box(:mgr, Z2, A2),
+                                   utility_box(:u, (A2, S2), [10//1 20//1; 1//1 2//1]))
+        voi_r = value_of_information(pipe_r)
+        @test voi_r.evsi === 0 // 1
+        @test voi_r.evpi === 0 // 1
+    end
 end
