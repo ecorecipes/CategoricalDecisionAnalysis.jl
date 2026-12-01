@@ -43,7 +43,12 @@ jobs:
           build-args: "--wfail"
       - name: Axiom audit
         working-directory: CategoricalDecisionAnalysis.jl/proofs
-        run: make audit
+        run: |
+          python3 scripts/audit.py --self-test
+          make audit
+      - name: SA-PASS semantic alignment shadows
+        working-directory: CategoricalDecisionAnalysis.jl/proofs
+        run: make shadows
       - name: Certificate fixtures
         working-directory: CategoricalDecisionAnalysis.jl/proofs
         run: make check-fixtures

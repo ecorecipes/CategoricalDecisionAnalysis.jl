@@ -1,7 +1,9 @@
 import CategoricalDecisionAnalysisProofs.Finite.Sequential
 import DecisionAnalysisProofs.Finite.Problem
+import DecisionAnalysisProofs.Finite.StochasticDominance
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # CategoricalDecisionAnalysisProofs.Finite.BackwardInductionFails
@@ -15,12 +17,13 @@ exhaustive policy search".
 ## Conventions
 
 * `cvar α p x` is the tail mean of a **utility** at tail probability `α`, in the
-  Rockafellar-Uryasev form restricted to the atoms:
-  `max_i (x i − (Σ_j p j · max(x i − x j, 0)) / α)`. The docstring of `CVaR` in
-  `DecisionAnalysis.jl` states that its sorted-tail value equals the Rockafellar-Uryasev
-  optimum; that equality, and the fact that the optimum over all thresholds is attained at an
-  atom, are **not** proved here. The numbers below (`1`, `4/3`, `14/3`, `5`) are the
-  sorted-tail values as well, which the Julia fixture can confirm.
+  Rockafellar–Uryasev form evaluated at the atoms:
+  `max_i (x i − (Σ_j p j · max(x i − x j, 0)) / α)`. Theorems **`cvarObj_le_cvar`** and
+  **`exists_cvarObj_eq_cvar`** prove that for `0 < α ≤ 1` and any normalised prior `p`, this
+  equals the exact unconstrained Rockafellar–Uryasev supremum over all thresholds `t : K`
+  (`cvarObj` from `DecisionAnalysisProofs.Finite.StochasticDominance`). The numbers below
+  (`1`, `4/3`, `14/3`, `5`) are the sorted-tail values as well, which the Julia fixture can
+  confirm.
 * The CVaR problem: a fair coin `x₁` decides the first reward (`0` or `10`); then the agent
   chooses `safe` (`1` for sure) or `risky` (`0` or `4` on a second fair coin `x₂`). Level
   `α = 3/4`. Backward induction scores the second-stage choice by the CVaR of the
@@ -79,6 +82,127 @@ theorem maxOver_prod (f : ι × κ → K) : maxOver f = maxOver fun i => maxOver
   · exact maxOver_le fun ⟨i, j⟩ =>
       (le_maxOver (fun j => f (i, j)) j).trans (le_maxOver (fun i => maxOver fun j => f (i, j)) i)
   · exact maxOver_le fun i => maxOver_le fun j => le_maxOver f (i, j)
+
+private theorem cvarObj_atom_eq (α : K) (p x : ι → K) (i : ι) :
+    cvarObj x p α (x i) = x i - (∑ j, p j * max (x i - x j) 0) / α := by
+  unfold cvarObj integratedCdf
+  congr 2
+  exact Finset.sum_congr rfl fun j _ => by rw [max_comm]
+
+/-- **Rockafellar–Uryasev global optimality at atoms.** For `0 < α ≤ 1` and any normalised
+prior `p`, the atom-maximised `cvar α p x` upper-bounds the Rockafellar–Uryasev objective
+`cvarObj x p α t` at **every** threshold `t : K` (closing the semantic gap between atom
+evaluation and the unconstrained threshold supremum). -/
+theorem cvarObj_le_cvar {α : K} (hα0 : 0 < α) (hα1 : α ≤ 1) {p : ι → K}
+    (hp1 : NormalisedPrior p) (x : ι → K) (t : K) :
+    cvarObj x p α t ≤ cvar α p x := by
+  classical
+  have hatom : ∀ i : ι, cvarObj x p α (x i) ≤ cvar α p x := fun i => by
+    rw [cvarObj_atom_eq]
+    exact le_maxOver (fun i => x i - (∑ j, p j * max (x i - x j) 0) / α) i
+  let S : Finset K := Finset.univ.image x
+  have hSne : S.Nonempty := Finset.univ_nonempty.image x
+  let L : Finset K := S.filter (· ≤ t)
+  let U : Finset K := S.filter (t < ·)
+  by_cases hL : L.Nonempty
+  · let l := L.max' hL
+    have hlL : l ∈ L := Finset.max'_mem L hL
+    have hlS : l ∈ S := (Finset.mem_filter.mp hlL).1
+    have hlt : l ≤ t := (Finset.mem_filter.mp hlL).2
+    obtain ⟨il, -, hil⟩ := Finset.mem_image.mp hlS
+    by_cases hU : U.Nonempty
+    · let u := U.min' hU
+      have huU : u ∈ U := Finset.min'_mem U hU
+      have huS : u ∈ S := (Finset.mem_filter.mp huU).1
+      have htu : t < u := (Finset.mem_filter.mp huU).2
+      obtain ⟨iu, -, hiu⟩ := Finset.mem_image.mp huS
+      have hno : ∀ j : ι, x j ≤ l ∨ u ≤ x j := by
+        intro j
+        have hjS : x j ∈ S := Finset.mem_image_of_mem x (Finset.mem_univ j)
+        rcases le_or_gt (x j) t with hle | hgt
+        · exact Or.inl (Finset.le_max' L (x j) (Finset.mem_filter.mpr ⟨hjS, hle⟩))
+        · exact Or.inr (Finset.min'_le U (x j) (Finset.mem_filter.mpr ⟨hjS, hgt⟩))
+      have hul_pos : 0 < u - l := sub_pos.mpr (lt_of_le_of_lt hlt htu)
+      have hul_ne : u - l ≠ 0 := hul_pos.ne'
+      let lam : K := (t - l) / (u - l)
+      have hlam0 : 0 ≤ lam := div_nonneg (sub_nonneg.mpr hlt) hul_pos.le
+      have hlam1 : lam ≤ 1 := (div_le_one hul_pos).mpr (by linarith)
+      have ht_lin : t = (1 - lam) * l + lam * u := by
+        dsimp only [lam]; field_simp [hul_ne]; ring
+      have hic_lin : integratedCdf x p t =
+          (1 - lam) * integratedCdf x p l + lam * integratedCdf x p u := by
+        unfold integratedCdf
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rcases hno j with hle | hge
+        · rw [max_eq_right (sub_nonneg.mpr (hle.trans hlt)),
+            max_eq_right (sub_nonneg.mpr hle),
+            max_eq_right (sub_nonneg.mpr (hle.trans (hlt.trans htu.le)))]
+          dsimp only [lam]; field_simp [hul_ne]; ring
+        · rw [max_eq_left (sub_nonpos.mpr (htu.le.trans hge)),
+            max_eq_left (sub_nonpos.mpr ((hlt.trans htu.le).trans hge)),
+            max_eq_left (sub_nonpos.mpr hge)]
+          ring
+      have hobj_lin : cvarObj x p α t =
+          (1 - lam) * cvarObj x p α l + lam * cvarObj x p α u := by
+        unfold cvarObj
+        rw [hic_lin, ht_lin]
+        field_simp [hα0.ne']
+        ring
+      have hcl : cvarObj x p α l ≤ cvar α p x := hil ▸ hatom il
+      have hcu : cvarObj x p α u ≤ cvar α p x := hiu ▸ hatom iu
+      rw [hobj_lin]
+      calc (1 - lam) * cvarObj x p α l + lam * cvarObj x p α u
+          ≤ (1 - lam) * cvar α p x + lam * cvar α p x :=
+            add_le_add (mul_le_mul_of_nonneg_left hcl (sub_nonneg.mpr hlam1))
+              (mul_le_mul_of_nonneg_left hcu hlam0)
+        _ = cvar α p x := by ring
+    · have hall : ∀ j : ι, x j ≤ l := by
+        intro j
+        have hjS : x j ∈ S := Finset.mem_image_of_mem x (Finset.mem_univ j)
+        have hle : x j ≤ t := by
+          by_contra hgt
+          exact hU ⟨x j, Finset.mem_filter.mpr ⟨hjS, lt_of_not_ge hgt⟩⟩
+        exact Finset.le_max' L (x j) (Finset.mem_filter.mpr ⟨hjS, hle⟩)
+      have hic : integratedCdf x p t = integratedCdf x p l + (t - l) := by
+        unfold integratedCdf
+        have hterm : ∀ j, p j * max 0 (t - x j) = p j * max 0 (l - x j) + p j * (t - l) := fun j => by
+          rw [max_eq_right (sub_nonneg.mpr ((hall j).trans hlt)),
+            max_eq_right (sub_nonneg.mpr (hall j))]
+          ring
+        rw [Finset.sum_congr rfl fun j _ => hterm j, Finset.sum_add_distrib, ← Finset.sum_mul,
+          hp1, one_mul]
+      have hle_l : cvarObj x p α t ≤ cvarObj x p α l := by
+        unfold cvarObj
+        rw [hic, add_div]
+        have hdiv : t - l ≤ (t - l) / α := by
+          rw [le_div_iff₀ hα0]
+          have h1 : (t - l) * α ≤ (t - l) * 1 :=
+            mul_le_mul_of_nonneg_left hα1 (sub_nonneg.mpr hlt)
+          linarith
+        linarith
+      exact hle_l.trans (hil ▸ hatom il)
+  · let m := S.min' hSne
+    have hmS : m ∈ S := Finset.min'_mem S hSne
+    obtain ⟨im, -, him⟩ := Finset.mem_image.mp hmS
+    have htm : t ≤ m := le_of_lt (lt_of_not_ge fun hle => hL ⟨m, Finset.mem_filter.mpr ⟨hmS, hle⟩⟩)
+    have hmj : ∀ j : ι, m ≤ x j := fun j =>
+      Finset.min'_le S (x j) (Finset.mem_image_of_mem x (Finset.mem_univ j))
+    have hict : integratedCdf x p t = 0 := Finset.sum_eq_zero fun j _ => by
+      rw [max_eq_left (sub_nonpos.mpr (htm.trans (hmj j))), mul_zero]
+    have hicm : integratedCdf x p m = 0 := Finset.sum_eq_zero fun j _ => by
+      rw [max_eq_left (sub_nonpos.mpr (hmj j)), mul_zero]
+    have hle_m : cvarObj x p α t ≤ cvarObj x p α m := by
+      unfold cvarObj
+      rw [hict, hicm, zero_div, sub_zero, sub_zero]
+      exact htm
+    exact hle_m.trans (him ▸ hatom im)
+
+/-- `cvar α p x` is attained by `cvarObj x p α t` at an atom `t = x i`. -/
+theorem exists_cvarObj_eq_cvar (α : K) (p x : ι → K) :
+    ∃ t : K, cvarObj x p α t = cvar α p x := by
+  obtain ⟨i, hi⟩ := exists_eq_maxOver (fun i => x i - (∑ j, p j * max (x i - x j) 0) / α)
+  exact ⟨x i, (cvarObj_atom_eq α p x i).trans hi.symm⟩
 
 end Cvar
 

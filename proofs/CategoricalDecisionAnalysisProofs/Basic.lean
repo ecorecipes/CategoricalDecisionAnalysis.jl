@@ -62,6 +62,8 @@ executes these definitions. The Julia tests mirror them on fixtures and random i
 exported certificates are checked by `check_certificate`.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalDecisionAnalysisProofs
 
 /-- Smoke theorem so that the axiom audit always has a first line. -/

@@ -83,6 +83,8 @@ import CategoricalDecisionAnalysisProofs
 
 -- C7c: CVaR and minimax regret.
 #print axioms CategoricalDecisionAnalysisProofs.maxOver_prod
+#print axioms CategoricalDecisionAnalysisProofs.cvarObj_le_cvar
+#print axioms CategoricalDecisionAnalysisProofs.exists_cvarObj_eq_cvar
 #print axioms CategoricalDecisionAnalysisProofs.cvar_stage_strict
 #print axioms CategoricalDecisionAnalysisProofs.cvar_flat_backward
 #print axioms CategoricalDecisionAnalysisProofs.cvar_flat_better

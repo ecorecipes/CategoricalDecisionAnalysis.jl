@@ -1,0 +1,73 @@
+{
+  "schema": "shadowbench-sa-pass/1",
+  "reference": "https://arxiv.org/html/2608.29270v1",
+  "library": "CategoricalDecisionAnalysisProofs",
+  "claims": [
+    {
+      "id": "cda.pullback-finstoch",
+      "module": "PullbackAndFinStoch",
+      "shadows": 4,
+      "informal_claim": "Value pullback is contravariantly functorial for any UncertaintyAlgebra, instantiates to stochastic kernels D (dual to pushforward) and multivalued sets P+ (with lax support inequality min <= expectation), and forms a contravariant effect functor on the Markov category FinStoch respecting monoidal product effects."
+    },
+    {
+      "id": "cda.bayesian-inversion",
+      "module": "BayesianInversion",
+      "shadows": 3,
+      "informal_claim": "Unnormalised joint Bayesian inverses compose without division, zero-probability evidence produces zero joint and posterior rows satisfying P(y) * posterior = jointInverse everywhere, and normalised Bayesian inversion composes functorially on the support."
+    },
+    {
+      "id": "cda.interchange-affine-voi",
+      "module": "InterchangeAndVOI",
+      "shadows": 4,
+      "informal_claim": "Maps commuting with expectation are exactly affine maps; oplax and lax maps coincide with convex and concave functions; maxOver is convex so interchangeGap is nonnegative and positively affine homogeneous; EVPI, EVPPI, and joint/posterior EVSI are exact instances of interchangeGap."
+    },
+    {
+      "id": "cda.info-order-deficiency",
+      "module": "InformationOrderAndDeficiency",
+      "shadows": 4,
+      "informal_claim": "Value with information and EVSI are monotone on the garbling preorder while EVPPI is monotone on the refinement preorder (aligned via Labelling.toExperiment); mutual delta-deficiency makes value B-Lipschitz; Le Cam's S1a theorem equates epsilon-deficiency with uniform value gaps <= epsilon over [0, 1]-bounded problems."
+    },
+    {
+      "id": "cda.structural-zero-voi",
+      "module": "StructuralZeroVOI",
+      "shadows": 3,
+      "informal_claim": "Conditionally independent observation extensions are bidirectionally Blackwell-equivalent to the existing observation, leaving valueWithInformation and EVSI unchanged (zero marginal VOI); duplicate and state-independent observations likewise add zero EVSI."
+    },
+    {
+      "id": "cda.regret-coarsening",
+      "module": "RegretCoarsening",
+      "shadows": 4,
+      "informal_claim": "State-space coarsening lowers expected regret by the action-independent conditional EVPI gap (evpi - evppi), acts laxly and monotonically across iterated coarsenings, loses zero regret iff every cell shares an optimal action on positive-prior states, and agrees between joint and conditional-mean forms."
+    },
+    {
+      "id": "cda.compositional-fidelity",
+      "module": "CompositionalFidelity",
+      "shadows": 4,
+      "informal_claim": "Kernel total-variation distance is nonnegative, definite, stable under pushforward, and sub-additive across sequential composition, arbitrary chains, and monoidal tensors, yielding diagrammatic 2 B * sum(epsilon) decision-loss bounds."
+    },
+    {
+      "id": "cda.sequential-multistage-cara",
+      "module": "SequentialMultiStageAndCARA",
+      "shadows": 4,
+      "informal_claim": "Escardo-Oliva selection products multiply quantifiers and preserve argmax; under any monotone reward-additive UncertaintyAlgebra, flat trajectory value equals nested value and backward induction is globally flat-optimal at two stages and arbitrary finite horizon n; transported algebras preserve pullback/monotonicity and CARA certainty equivalents satisfy exact Eilenberg-Moore laws and flat backward-induction optimality."
+    },
+    {
+      "id": "cda.backward-induction-failures",
+      "module": "BackwardInductionFailures",
+      "shadows": 3,
+      "informal_claim": "Atom-evaluated CVaR equals the exact unconstrained Rockafellar-Uryasev supremum over all thresholds for 0 < alpha <= 1; both CVaR (violating the algebra law, 41/9 vs 5) and MinimaxRegret (violating IIA, 9 vs 6) render backward induction strictly suboptimal."
+    },
+    {
+      "id": "cda.credal-smooth-ambiguity",
+      "module": "CredalAndSmoothAmbiguity",
+      "shadows": 4,
+      "informal_claim": "Lower expectation over finitely generated credal sets is a coherent lower prevision invariant under redundant-generator pruning; credal kernel composition is functorial and sound yet can be strictly loose while credal tensor fails commutativity; exponential smooth ambiguity is sandwiched between lower expectation and mixture expectation, is monotone and concave, yet depends on redundant generators and fails the credal-monad algebra law."
+    },
+    {
+      "id": "cda.policy-pareto-certificates",
+      "module": "PolicyParetoAndCertificates",
+      "shadows": 4,
+      "informal_claim": "The compiled one-decision policy LP equals expected utility, attains valueWithInformation at a deterministic strategy with strong duality and binary-deterministic bijection; Pareto-front filtering commutes with Minkowski sums and stochastic weighted pullbacks; accepted policy, fidelity-chain, and deficiency-witness JSON certificates are sound."
+    }
+  ]
+}

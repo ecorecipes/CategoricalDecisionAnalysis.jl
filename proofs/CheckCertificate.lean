@@ -35,6 +35,8 @@ import CategoricalDecisionAnalysisProofs.Certificate.Fidelity
 import CategoricalDecisionAnalysisProofs.Certificate.Deficiency
 import Lean.Data.Json.Parser
 
+set_option autoImplicit false
+
 open Lean DecisionAnalysisProofs DecisionAnalysisProofs.Certificate
   CategoricalDecisionAnalysisProofs CategoricalDecisionAnalysisProofs.Certificate
 
