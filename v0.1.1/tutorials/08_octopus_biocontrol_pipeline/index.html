@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty · CategoricalDecisionAnalysis.jl</title><meta name="title" content="Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty · CategoricalDecisionAnalysis.jl"/><meta property="og:title" content="Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty · CategoricalDecisionAnalysis.jl"/><meta property="twitter:title" content="Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty · CategoricalDecisionAnalysis.jl"/><meta name="description" content="Documentation for CategoricalDecisionAnalysis.jl."/><meta property="og:description" content="Documentation for CategoricalDecisionAnalysis.jl."/><meta property="twitter:description" content="Documentation for CategoricalDecisionAnalysis.jl."/><meta property="og:url" content="https://ecorecipes.github.io/CategoricalDecisionAnalysis.jl/tutorials/08_octopus_biocontrol_pipeline/"/><meta property="twitter:url" content="https://ecorecipes.github.io/CategoricalDecisionAnalysis.jl/tutorials/08_octopus_biocontrol_pipeline/"/><link rel="canonical" href="https://ecorecipes.github.io/CategoricalDecisionAnalysis.jl/tutorials/08_octopus_biocontrol_pipeline/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">CategoricalDecisionAnalysis.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../scope/">Scope and prior art</a></li><li><a class="tocitem" href="../../theorems/">Theorem map</a></li><li><a class="tocitem" href="../../certificates/">Certificates</a></li><li><span class="tocitem">API Reference</span><ul><li><a class="tocitem" href="../../api/monads/">Uncertainty monads and algebras</a></li><li><a class="tocitem" href="../../api/effects/">Value pullback and conditionals</a></li><li><a class="tocitem" href="../../api/selection/">Selection functions and sequential problems</a></li><li><a class="tocitem" href="../../api/information/">Information</a></li><li><a class="tocitem" href="../../api/pipelines/">Decision pipelines</a></li><li><a class="tocitem" href="../../api/programmes/">Programmes, fidelity, certificates and exceptions</a></li></ul></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_first_pipeline/">A decision as a diagram</a></li><li><a class="tocitem" href="../02_five_rules_one_pipeline/">Five rules from one pipeline</a></li><li><a class="tocitem" href="../03_observation_chains/">Chains of observation: sampling, assay, reporting</a></li><li><a class="tocitem" href="../04_emulators_and_fidelity/">Replacing a submodel by an emulator</a></li><li><a class="tocitem" href="../05_selection_functions_and_backward_induction/">Selection functions and backward induction</a></li><li><a class="tocitem" href="../06_compiling_to_a_programme/">Compiling a diagram to an optimisation programme</a></li><li><a class="tocitem" href="../07_bd_epizootic_response_as_a_pipeline/">Bd epizootic response as a pipeline</a></li><li class="is-active"><a class="tocitem" href>Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty</a><ul class="internal"><li><a class="tocitem" href="#Motivation"><span>Motivation</span></a></li><li><a class="tocitem" href="#1.-Open-biocontrol-pipeline-and-multi-objective-Pareto-composition-(S3)"><span>1. Open biocontrol pipeline and multi-objective Pareto composition (S3)</span></a></li><li><a class="tocitem" href="#2.-Structural-zero-VOI-proof:-hatchery-counts-versus-settled-density"><span>2. Structural zero-VOI proof: hatchery counts versus settled density</span></a></li><li><a class="tocitem" href="#3.-Emulator-fidelity-chain-and-Lean-verifiable-certificate"><span>3. Emulator fidelity chain and Lean-verifiable certificate</span></a></li><li><a class="tocitem" href="#4.-Dilation-versus-ex-ante-commitment-under-credal-uncertainty-(T13b)"><span>4. Dilation versus ex-ante commitment under credal uncertainty (T13b)</span></a></li><li><a class="tocitem" href="#5.-Certified-Blackwell-deficiency-of-biased-\\delta{15}\\text{N}-isotope-surveys"><span>5. Certified Blackwell deficiency of biased <span>$\delta^{15}\text{N}$</span> isotope surveys</span></a></li><li><a class="tocitem" href="#6.-Risk-averse-sequential-control-via-CARA-transported-algebra-(C4)"><span>6. Risk-averse sequential control via CARA transported algebra (C4)</span></a></li><li><a class="tocitem" href="#Summary"><span>Summary</span></a></li></ul></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/CategoricalDecisionAnalysis.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/CategoricalDecisionAnalysis.jl/blob/main/docs/src/tutorials/08_octopus_biocontrol_pipeline.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Compositional-biocontrol-assessment:-open-pipelines,-Pareto-composition,-and-certified-uncertainty"><a class="docs-heading-anchor" href="#Compositional-biocontrol-assessment:-open-pipelines,-Pareto-composition,-and-certified-uncertainty">Compositional biocontrol assessment: open pipelines, Pareto composition, and certified uncertainty</a><a id="Compositional-biocontrol-assessment:-open-pipelines,-Pareto-composition,-and-certified-uncertainty-1"></a><a class="docs-heading-anchor-permalink" href="#Compositional-biocontrol-assessment:-open-pipelines,-Pareto-composition,-and-certified-uncertainty" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#motivation">Motivation</a><ul><li><a href="#what-this-is-and-is-not">What this is and is not</a></li></ul></li><li><a href="#1-open-biocontrol-pipeline-and-multi-objective-pareto-composition-s3">1. Open biocontrol pipeline and multi-objective Pareto composition (S3)</a></li><li><a href="#2-structural-zero-voi-proof-hatchery-counts-versus-settled-density">2. Structural zero-VOI proof: hatchery counts versus settled density</a></li><li><a href="#3-emulator-fidelity-chain-and-lean-verifiable-certificate">3. Emulator fidelity chain and Lean-verifiable certificate</a></li><li><a href="#4-dilation-versus-ex-ante-commitment-under-credal-uncertainty-t13b">4. Dilation versus ex-ante commitment under credal uncertainty (T13b)</a></li><li><a href="#5-certified-blackwell-deficiency-of-biased-delta15textn-isotope-surveys">5. Certified Blackwell deficiency of biased <span>$\delta^{15}\text{N}$</span> isotope surveys</a><ul><li><a href="#live-lean-4-verification-of-exported-certificates">Live Lean 4 verification of exported certificates</a></li></ul></li><li><a href="#6-risk-averse-sequential-control-via-cara-transported-algebra-c4">6. Risk-averse sequential control via CARA transported algebra (C4)</a></li><li><a href="#summary">Summary</a></li></ul><h2 id="Motivation"><a class="docs-heading-anchor" href="#Motivation">Motivation</a><a id="Motivation-1"></a><a class="docs-heading-anchor-permalink" href="#Motivation" title="Permalink"></a></h2><p>In <code>DecisionAnalysis.jl</code> vignettes 44 (<em>Break-even dynamics, Hydra rebounds, and deep uncertainty</em>) and 45 (<em>Designing the Emilia-Romagna Octo-Blu pilot</em>), we analysed native common octopus (<em>Octopus vulgaris</em>) enhancement against invasive Atlantic blue crab (<em>Callinectes sapidus</em>) using a seasonal <span>$(J, A, O, B)$</span> dynamical model and Monte Carlo value of information. That analysis revealed five structural challenges highlighted in the 2026 octopus–invasive-crab literature review:</p><ol><li><strong>Multi-stage, multi-objective trade-offs</strong> between native clam-bed  preservation and aquaculture welfare / trapping disturbance burden  (Powell et al. 2022), where scalar optimisation does not compose  across stages — but <strong>Pareto fronts do</strong> (Lean theorem <strong>S3</strong>,  <code>ParetoComposition.lean</code>);</li><li><strong>Release counts are not feeding predators</strong>: Octo-Blu released  ~150,000 paralarvae in June/August 2026 without a published survival  curve; once post-settlement octopus density is measured directly,  does knowing the raw hatchery release count add any decision value?  A graph-level test (<code>observation_can_matter</code>, Lean  <code>StructuralVOI.lean</code>) decides this <strong>before any numbers are  assigned</strong>;</li><li><strong>Emulator error bounds</strong>: replacing a coupled coastal ODE or  spatial cellular automaton by a coarse finite-kernel emulator  introduces approximation error that must propagate cleanly along a  chain of boxes (<code>fidelity_bound</code> and Lean-verifiable  <code>&quot;fidelity-chain-certificate/1&quot;</code>);</li><li><strong>Imprecise probabilities and dilation</strong>: when experts hold a  <code>CredalSet</code> over coastal larval connectivity, naive uncommitted  updating (<code>robust_evsi</code>) can dilate <strong>negative</strong>, falsely penalising  monitoring, whereas ex-ante commitment to a randomised policy  (<code>committed_robust_evsi</code>, Lean theorem <strong>T13b</strong>) restores  nonnegativity and Blackwell monotonicity;</li><li><strong>Certified survey deficiency</strong>: Prado et al. (2024) found  experimental <span>$\delta^{15}\text{N}$</span> fractionation of <strong><span>$-1.1‰$</span></strong>  between octopus and blue-crab diet, biasing naive isotope diet  surveys. Using exact rational arithmetic and  <code>&quot;deficiency-witness/1&quot;</code> (Lean <code>Certificate/Deficiency.lean</code>), we  export a machine-checkable proof that naive isotope surveys are  strictly deficient relative to direct PIT-tag + juvenile-quadrat  BACI surveys;</li><li><strong>Risk-averse sequential control</strong>: under constant absolute risk  aversion (CARA, <code>ExponentialUtility</code>), <code>cara_algebra</code> (Lean theorem  <strong>C4</strong>, <code>TransportedAlgebra.lean</code>) turns a two-stage biocontrol  problem into an Eilenberg–Moore algebra that admits flat  <code>backward_induction</code>.</li></ol><h3 id="What-this-is-and-is-not"><a class="docs-heading-anchor" href="#What-this-is-and-is-not">What this is and is not</a><a id="What-this-is-and-is-not-1"></a><a class="docs-heading-anchor-permalink" href="#What-this-is-and-is-not" title="Permalink"></a></h3><ul><li><strong>Empirical anchors:</strong> Octo-Blu (~150,000 paralarvae released in 2026 without a published survival curve), Falco et al. (2025) captive soft-tissue intake (53.9% soft tissue), Arechavala-Lopez et al. (2019) Mallorca PIT-tag retention, Prado et al. (2024) <span>$-1.1‰$</span> <span>$\delta^{15}\text{N}$</span> fractionation, Grosholz et al. (2021) Seadrift Lagoon Hydra rebound, and Powell et al. (2022) aquaculture welfare constraints.</li><li><strong>Illustrative finite kernels:</strong> All rational transition tables, payoffs (in <strong>native bivalve biomass kg/ha</strong> and <strong>welfare/disturbance units</strong>, zero fabricated euros), and survey likelihoods are exact rational abstractions motivated by the dynamical regimes of <code>DecisionAnalysis.jl</code> vignettes 44–45. <strong>Nothing here is a calibrated Adriatic management prescription.</strong></li></ul><pre><code class="language-julia hljs">using CategoricalDecisionAnalysis
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))</code></pre><pre><code class="nohighlight hljs">voi_table (generic function with 1 method)</code></pre><h2 id="1.-Open-biocontrol-pipeline-and-multi-objective-Pareto-composition-(S3)"><a class="docs-heading-anchor" href="#1.-Open-biocontrol-pipeline-and-multi-objective-Pareto-composition-(S3)">1. Open biocontrol pipeline and multi-objective Pareto composition (S3)</a><a id="1.-Open-biocontrol-pipeline-and-multi-objective-Pareto-composition-(S3)-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Open-biocontrol-pipeline-and-multi-objective-Pareto-composition-(S3)" title="Permalink"></a></h2><p>We factor a two-season Emilia-Romagna biocontrol assessment into two composable open pipelines (<code>DecisionPipeline</code>):</p><ul><li><strong>Stage 1 (<code>p1</code>, closed input <span>$\to$</span> <code>:settled_oct</code>):</strong> nature draws the coastal regime <code>:regime ∈ [:closed_corridor, :open_adriatic]</code> with prior <code>[2//5, 3//5]</code>; the manager chooses <code>:a1 ∈ [:no_intervention, :native_mpa, :octo_blu_stocking]</code>; a consequence box maps <code>(a1, regime)</code> to post-settlement resident octopus density <code>:settled_oct ∈ [:low_oct, :high_oct]</code>. Two Stage-1 utility boxes score immediate bivalve preservation (<code>:bivalves_1</code>, kg/ha) and ecological/aquaculture welfare (<code>:welfare_1</code>, negative = higher hatchery/disturbance burden; Powell et al. 2022).</li><li><strong>Stage 2 (<code>p2</code>, <code>:settled_oct</code> <span>$\to$</span> closed output):</strong> after observing post-settlement octopus density <code>:settled_oct</code>, the manager selects a Year 2–3 follow-up action <code>:a2 ∈ [:hold, :balanced_trap, :adult_trap]</code>, scoring <code>:bivalves_2</code> and <code>:welfare_2</code>.</li></ul><p>Scalar optimisation does not compose across open diagrams when stakeholders disagree on how to weight clam-bed preservation against aquaculture welfare and trapping disturbance. By Lean theorem <strong>S3</strong> (<code>paretoFilter_minkowskiSum_eq</code> and <code>paretoFilter_weightedMinkowski_eq</code>), <strong>Pareto fronts compose exactly</strong>: pruning Stage-2 dominated actions at each interface state <code>:settled_oct</code>, pulling those local fronts back through Stage-1’s stochastic transition kernel, adding Stage-1 objective vectors, and pruning yields the <strong>exact same global Pareto front</strong> as enumerating all <span>$3 \times 3^2 = 27$</span> joint policies of <code>compose(p1, p2)</code>.</p><pre><code class="language-julia hljs">regime = :regime =&gt; [:closed_corridor, :open_adriatic]
+a1     = :a1 =&gt; [:no_intervention, :native_mpa, :octo_blu_stocking]
+soct   = :settled_oct =&gt; [:low_oct, :high_oct]
+a2     = :a2 =&gt; [:hold, :balanced_trap, :adult_trap]
+
+# Transition P(settled_oct | a1, regime), shape (2, 3, 2) = (settled_oct, a1, regime)
+T_settle = zeros(Rational{Int}, 2, 3, 2)
+# closed_corridor (j = 1)
+T_settle[:, 1, 1] = [4//5, 1//5]   # no_intervention: rarely reaches high settled O
+T_settle[:, 2, 1] = [3//10, 7//10] # native_mpa: strong retention
+T_settle[:, 3, 1] = [1//5, 4//5]   # octo_blu_stocking: highest chance of high settled O
+# open_adriatic (j = 2)
+T_settle[:, 1, 2] = [9//10, 1//10] # no_intervention
+T_settle[:, 2, 2] = [1//2, 1//2]   # native_mpa
+T_settle[:, 3, 2] = [2//5, 3//5]   # octo_blu_stocking: warm/sandy losses limit settlement
+
+# Stage-1 utility tables, shape (3, 2) = (a1, regime)
+U_biv1 = Rational{Int}[90  45;    # no_intervention (baseline)
+                       115 65;    # native_mpa
+                       120 70]    # octo_blu_stocking
+U_wel1 = Rational{Int}[0   0;     # no_intervention: zero hatchery/management burden
+                       -12 -12;   # native_mpa: modest fishing-closure burden
+                       -45 -45]   # octo_blu_stocking: high hatchery/welfare burden (Powell 2022)
+
+p1 = decision_pipeline(
+    belief_box(:coastal_prior, regime, Rational{Int}[2//5, 3//5]),
+    policy_box(:stage1, (), a1),
+    consequence_box(:settlement, (a1, regime), soct, T_settle),
+    utility_box(:bivalves_1, (a1, regime), U_biv1),
+    utility_box(:welfare_1, (a1, regime), U_wel1);
+    outputs=[:settled_oct])
+
+# Stage-2 utility tables, shape (3, 2) = (a2, settled_oct)
+# Notice adult_trap performs poorly when settled octopuses are low (Hydra rebound risk!)
+U_biv2 = Rational{Int}[80  175;   # hold: relies on settled octopuses
+                       165 205;   # balanced_trap: suppresses both J &amp; A, avoids Hydra rebound
+                       110 185]   # adult_trap: vulnerable to juvenile surge when O is low
+U_wel2 = Rational{Int}[0   0;     # hold: zero trapping disturbance
+                       -38 -38;   # balanced_trap: high juvenile+adult trap effort
+                       -22 -22]   # adult_trap: moderate baited-trap effort
+
+p2 = decision_pipeline(
+    policy_box(:stage2, soct, a2),
+    utility_box(:bivalves_2, (a2, soct), U_biv2),
+    utility_box(:welfare_2, (a2, soct), U_wel2);
+    inputs=[:settled_oct], outputs=Symbol[])
+
+objs = [:bivalves =&gt; (:bivalves_1, :bivalves_2),
+        :welfare =&gt; (:welfare_1, :welfare_2)]
+
+res_comp = pareto_compose(p1, p2; objectives=objs)
+res_full = open_pareto_front(compose(p1, p2); objectives=objs)
+
+println(&quot;Exact rational identity (pareto_compose == global open_pareto_front): &quot;,
+        res_comp.fronts == res_full.fronts)
+
+front = only(res_comp.fronts)
+ord = sortperm([Float64(pt[1]) for pt in front.points])
+function fmt_policy(lab)
+    s1 = lab[1].stage1
+    d = Dict(lab[2])
+    a_lo = haskey(d, 1) ? String(d[1].stage2[1]) : &quot;-&quot;
+    a_hi = haskey(d, 2) ? String(d[2].stage2[2]) : &quot;-&quot;
+    return &quot;`$s1` → (`$a_lo`, `$a_hi`)&quot;
+end
+md_table([&quot;Pareto policy (Stage 1 → Stage 2 at low/high O)&quot;, &quot;E[bivalves] (kg/ha)&quot;, &quot;exact bivalves&quot;, &quot;E[welfare] (burden)&quot;, &quot;exact welfare&quot;],
+         [[fmt_policy(front.labels[i]),
+           Float64(front.points[i][1]), exact(front.points[i][1]),
+           Float64(front.points[i][2]), exact(front.points[i][2])] for i in ord]; digits=2)</code></pre><pre><code class="nohighlight hljs">Exact rational identity (pareto_compose == global open_pareto_front): true</code></pre><table><tr><th style="text-align: left">Pareto policy (Stage 1 → Stage 2 at low/high O)</th><th style="text-align: right">E[bivalves] (kg/ha)</th><th style="text-align: right">exact bivalves</th><th style="text-align: right">E[welfare] (burden)</th><th style="text-align: right">exact welfare</th></tr><tr><td style="text-align: left"><code>no_intervention</code> → (<code>hold</code>, <code>hold</code>)</td><td style="text-align: right">156.3</td><td style="text-align: right">1563/10</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr><tr><td style="text-align: left"><code>no_intervention</code> → (<code>hold</code>, <code>adult_trap</code>)</td><td style="text-align: right">157.7</td><td style="text-align: right">1577/10</td><td style="text-align: right">-3.08</td><td style="text-align: right">-77/25</td></tr><tr><td style="text-align: left"><code>no_intervention</code> → (<code>hold</code>, <code>balanced_trap</code>)</td><td style="text-align: right">160.5</td><td style="text-align: right">321/2</td><td style="text-align: right">-5.32</td><td style="text-align: right">-133/25</td></tr><tr><td style="text-align: left"><code>native_mpa</code> → (<code>hold</code>, <code>hold</code>)</td><td style="text-align: right">220.1</td><td style="text-align: right">2201/10</td><td style="text-align: right">-12</td><td style="text-align: right">-12</td></tr><tr><td style="text-align: left"><code>native_mpa</code> → (<code>adult_trap</code>, <code>hold</code>)</td><td style="text-align: right">232.7</td><td style="text-align: right">2327/10</td><td style="text-align: right">-21.24</td><td style="text-align: right">-531/25</td></tr><tr><td style="text-align: left"><code>native_mpa</code> → (<code>balanced_trap</code>, <code>hold</code>)</td><td style="text-align: right">255.8</td><td style="text-align: right">1279/5</td><td style="text-align: right">-27.96</td><td style="text-align: right">-699/25</td></tr><tr><td style="text-align: left"><code>native_mpa</code> → (<code>balanced_trap</code>, <code>adult_trap</code>)</td><td style="text-align: right">261.6</td><td style="text-align: right">1308/5</td><td style="text-align: right">-40.72</td><td style="text-align: right">-1018/25</td></tr><tr><td style="text-align: left"><code>native_mpa</code> → (<code>balanced_trap</code>, <code>balanced_trap</code>)</td><td style="text-align: right">273.2</td><td style="text-align: right">1366/5</td><td style="text-align: right">-50</td><td style="text-align: right">-50</td></tr><tr><td style="text-align: left"><code>octo_blu_stocking</code> → (<code>balanced_trap</code>, <code>balanced_trap</code>)</td><td style="text-align: right">282.2</td><td style="text-align: right">1411/5</td><td style="text-align: right">-83</td><td style="text-align: right">-83</td></tr></table><p>Let us compare the exact Pareto front against all 27 joint policies enumerated on the composed diagram:</p><pre><code class="language-julia hljs">full_pipe = compose(p1, p2)
+# Compute all 27 deterministic joint policy payoff vectors for visualisation
+all_biv, all_wel = Float64[], Float64[]
+for x1 in (:no_intervention, :native_mpa, :octo_blu_stocking),
+    y_lo in (:hold, :balanced_trap, :adult_trap),
+    y_hi in (:hold, :balanced_trap, :adult_trap)
+    q = bind_policy(full_pipe, :stage1 =&gt; x1, :stage2 =&gt; [y_lo, y_hi])
+    b_only = decision_pipeline(
+        belief_box(:coastal_prior, regime, Rational{Int}[2//5, 3//5]),
+        policy_box(:stage1, (), a1),
+        consequence_box(:settlement, (a1, regime), soct, T_settle),
+        policy_box(:stage2, soct, a2),
+        utility_box(:bivalves_1, (a1, regime), U_biv1),
+        utility_box(:bivalves_2, (a2, soct), U_biv2))
+    w_only = decision_pipeline(
+        belief_box(:coastal_prior, regime, Rational{Int}[2//5, 3//5]),
+        policy_box(:stage1, (), a1),
+        consequence_box(:settlement, (a1, regime), soct, T_settle),
+        policy_box(:stage2, soct, a2),
+        utility_box(:welfare_1, (a1, regime), U_wel1),
+        utility_box(:welfare_2, (a2, soct), U_wel2))
+    push!(all_biv, Float64(only(evaluate(bind_policy(b_only, :stage1 =&gt; x1, :stage2 =&gt; [y_lo, y_hi])).reward)))
+    push!(all_wel, Float64(only(evaluate(bind_policy(w_only, :stage1 =&gt; x1, :stage2 =&gt; [y_lo, y_hi])).reward)))
+end
+
+fx = [Float64(front.points[i][1]) for i in ord]
+fy = [Float64(front.points[i][2]) for i in ord]
+p_par = Plots.scatter(all_biv, all_wel; color=:gray75, ms=4.5, label=&quot;dominated policies (27 total)&quot;,
+                      xlabel=&quot;expected native bivalves preserved (kg/ha)&quot;,
+                      ylabel=&quot;expected welfare / low-burden score&quot;,
+                      title=&quot;Compositional Pareto front (pareto_compose, theorem S3)&quot;)
+Plots.plot!(p_par, fx, fy; color=:darkorange, lw=2.4, marker=:circle, ms=6,
+            label=&quot;exact Pareto front ($(length(front)) policies)&quot;)
+png_figure(p_par)</code></pre><p><img src="../08_octopus_biocontrol_pipeline_files/figure-commonmark/cell-4-output-1.png" alt/></p><p>Notice that <code>:octo_blu_stocking</code> sits on the extreme high-bivalve end of the Pareto front only at a steep welfare/burden penalty (<code>-45</code> in Stage 1), whereas <code>:native_mpa</code> paired with adaptive Stage-2 trapping (<code>balanced_trap</code> when settled octopuses are low, <code>hold</code> when settled octopuses are high) occupies the high-value knee of the trade-off curve.</p><h2 id="2.-Structural-zero-VOI-proof:-hatchery-counts-versus-settled-density"><a class="docs-heading-anchor" href="#2.-Structural-zero-VOI-proof:-hatchery-counts-versus-settled-density">2. Structural zero-VOI proof: hatchery counts versus settled density</a><a id="2.-Structural-zero-VOI-proof:-hatchery-counts-versus-settled-density-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Structural-zero-VOI-proof:-hatchery-counts-versus-settled-density" title="Permalink"></a></h2><p>The review warns explicitly that <strong>150,000 released paralarvae must not be conflated with 150,000 feeding resident octopuses</strong>. In a pipeline where hatchery production (<code>:hatchery_count</code>) influences the ecosystem <em>only</em> through the post-settlement feeding predator density (<code>:settled_oct</code>), what is the decision value of auditing <code>:hatchery_count</code> once <code>:settled_oct</code> is already observed by the Stage-2 manager?</p><p>We test this purely from the diagram’s DAG using <code>observation_can_matter</code> (backed by Lean’s <code>StructuralVOI.lean</code> soundness theorem), then verify numerically with <code>with_observation</code>:</p><pre><code class="language-julia hljs">hatch = :hatchery_count =&gt; [:low_release, :high_release]
+crab  = :crab_regime =&gt; [:low_influx, :high_influx]
+
+# Hatchery batch affects settled_oct (together with crab_regime), and settled_oct + crab_regime
+# plus the manager&#39;s action determine terminal bivalves. The manager already observes settled_oct.
+K_settle_obs = reshape(Rational{Int}[4//5 1//5 19//20 4//5;
+                                     1//5 4//5  1//20 1//5], 2, 2, 2) # (soct, hatch, crab)
+# Under low_influx :hold wins (low burden); under high_influx :balanced_trap wins!
+U_stage2_obs = reshape(Rational{Int}[195 235  45  95;
+                                     150 185 155 180;
+                                     165 200  65 110], 3, 2, 2)       # (a2, soct, crab)
+
+p_mon = decision_pipeline(
+    belief_box(:hatch_prior, hatch, Rational{Int}[1//2, 1//2]),
+    belief_box(:crab_prior, crab, Rational{Int}[2//5, 3//5]),
+    consequence_box(:settlement_survival, (hatch, crab), soct, K_settle_obs),
+    policy_box(:followup, soct, a2),
+    utility_box(:bivalves, (a2, soct, crab), U_stage2_obs))
+
+# Wait: in this graph, conditioning on the collider `settled_oct` opens the path
+# hatchery_count -&gt; settled_oct &lt;- crab_regime! Let&#39;s contrast TWO causal structures:
+# (A) Pure Markov chain: hatchery_count -&gt; settled_oct -&gt; bivalves (no shared crab_regime parent)
+K_markov = Rational{Int}[4//5 3//10; 1//5 7//10]   # (soct, hatch)
+U_markov = Rational{Int}[105 180; 165 205; 120 185] # (a2, soct)
+p_chain = decision_pipeline(
+    belief_box(:hatch_prior, hatch, Rational{Int}[1//2, 1//2]),
+    consequence_box(:settlement_survival, hatch, soct, K_markov),
+    policy_box(:followup, soct, a2),
+    utility_box(:bivalves, (a2, soct), U_markov))
+
+can_chain_hatch = observation_can_matter(p_chain, :hatchery_count)
+can_collider_hatch = observation_can_matter(p_mon, :hatchery_count)
+can_collider_crab  = observation_can_matter(p_mon, :crab_regime)
+
+# Verify exact numerical VOI = 0 on the Markov chain via with_observation!
+v_base_chain = solve_policy_program(p_chain).value
+v_with_hatch = solve_policy_program(with_observation(p_chain, :followup, :hatchery_count)).value
+v_base_coll  = solve_policy_program(p_mon).value
+v_with_coll  = solve_policy_program(with_observation(p_mon, :followup, :hatchery_count)).value
+
+md_table([&quot;causal structure&quot;, &quot;extra wire observed&quot;, &quot;`observation_can_matter`&quot;, &quot;exact VOI (kg/ha)&quot;],
+         [[&quot;Markov chain (`hatch` → `settled_oct` → `bivalves`)&quot;, :hatchery_count, can_chain_hatch, exact(v_with_hatch - v_base_chain)],
+          [&quot;Collider (`hatch` → `settled_oct` ← `crab_regime`)&quot;, :hatchery_count, can_collider_hatch, exact(v_with_coll - v_base_coll)],
+          [&quot;Collider (`hatch` → `settled_oct` ← `crab_regime`)&quot;, :crab_regime, can_collider_crab, &quot;direct state&quot;]])</code></pre><table><tr><th style="text-align: left">causal structure</th><th style="text-align: right">extra wire observed</th><th style="text-align: right"><code>observation_can_matter</code></th><th style="text-align: right">exact VOI (kg/ha)</th></tr><tr><td style="text-align: left">Markov chain (<code>hatch</code> → <code>settled_oct</code> → <code>bivalves</code>)</td><td style="text-align: right"><code>hatchery_count</code></td><td style="text-align: right">-</td><td style="text-align: right">0</td></tr><tr><td style="text-align: left">Collider (<code>hatch</code> → <code>settled_oct</code> ← <code>crab_regime</code>)</td><td style="text-align: right"><code>hatchery_count</code></td><td style="text-align: right">yes</td><td style="text-align: right">0</td></tr><tr><td style="text-align: left">Collider (<code>hatch</code> → <code>settled_oct</code> ← <code>crab_regime</code>)</td><td style="text-align: right"><code>crab_regime</code></td><td style="text-align: right">yes</td><td style="text-align: right">direct state</td></tr></table><p>What a crisp ecological insight from graph d-separation!</p><ul><li>In the <strong>Markov chain</strong> (<code>hatchery_count → settled_oct → bivalves</code>), <code>observation_can_matter</code> proves structurally (<code>false</code>, exact VOI = <code>0</code>) that raw hatchery release counts add nothing once settled predator density is measured.</li><li>Yet if coastal environmental conditions (<code>crab_regime</code>) jointly affect settlement and bivalve loss (<strong>collider</strong> <code>hatchery_count → settled_oct ← crab_regime</code>), observing <code>settled_oct</code> opens an explaining-away path (<code>observation_can_matter == true</code>): knowing that 150,000 paralarvae were released <em>and still yielded low settled density</em> diagnoses a hostile coastal regime!</li></ul><h2 id="3.-Emulator-fidelity-chain-and-Lean-verifiable-certificate"><a class="docs-heading-anchor" href="#3.-Emulator-fidelity-chain-and-Lean-verifiable-certificate">3. Emulator fidelity chain and Lean-verifiable certificate</a><a id="3.-Emulator-fidelity-chain-and-Lean-verifiable-certificate-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Emulator-fidelity-chain-and-Lean-verifiable-certificate" title="Permalink"></a></h2><p>Suppose a regional agency replaces the two coupled seasonal stages (a 3-state coastal Markov chain over <code>[:low_crab, :moderate_crab, :hydra_outbreak]</code>) with a fast, coarse finite-kernel emulator. How much expected bivalve biomass can that shortcut cost? We compute exact rational <code>kernel_distance</code>, assemble the certified <code>fidelity_bound</code>, and export a <code>&quot;fidelity-chain-certificate/1&quot;</code> document that Lean’s <code>check_certificate</code> decides (<code>Certificate.RawFidelity.accepts_sound</code>).</p><pre><code class="language-julia hljs">K1_exact = Rational{Int}[14//20 5//20 2//20;
+                          5//20 11//20 6//20;
+                          1//20 4//20 12//20]
+K1_approx = Rational{Int}[13//20 5//20 3//20;
+                           6//20 11//20 5//20;
+                           1//20 4//20 12//20]
+
+K2_exact = Rational{Int}[15//20 6//20 2//20;
+                          4//20 10//20 7//20;
+                          1//20 4//20 11//20]
+K2_approx = Rational{Int}[15//20 7//20 2//20;
+                           4//20 9//20 8//20;
+                           1//20 4//20 10//20]
+
+eps1 = kernel_distance(K1_exact, K1_approx)
+eps2 = kernel_distance(K2_exact, K2_approx)
+
+# Exact payoff range B = 240 kg/ha across the 3 coastal crab states
+B_range = 240 // 1
+cert_bound = decision_loss_bound(B_range, eps1 + eps2)
+
+# Export exact JSON certificate to `_out/` (ignored by git) and check with Lean below
+out_dir = joinpath(@__DIR__, &quot;_out&quot;)
+mkpath(out_dir)
+fid_path = joinpath(out_dir, &quot;octopus_fidelity_chain.json&quot;)
+export_fidelity_chain_certificate(fid_path, [K1_exact, K2_exact], [K1_approx, K2_approx];
+                                  range=B_range)
+
+# Compare certified worst-case bound against actual loss on an illustrative decision table
+Q_emu = Rational{Int}[260 150 40;   # native_mpa
+                      280 175 40;   # octo_blu_stocking
+                      250 185 110]  # integrated_mpa_trapping
+p0 = Rational{Int}[1//4, 1//2, 1//4]
+p_exact  = K2_exact * (K1_exact * p0)
+p_approx = K2_approx * (K1_approx * p0)
+eu_exact  = Q_emu * p_exact
+eu_approx = Q_emu * p_approx
+a_approx = argmax(eu_approx)
+actual_loss = maximum(eu_exact) - eu_exact[a_approx]
+
+md_table([&quot;fidelity quantity&quot;, &quot;exact rational&quot;, &quot;decimal (kg/ha)&quot;],
+         [[&quot;Stage-1 kernel TV error ε₁&quot;, exact(eps1), Float64(eps1)],
+          [&quot;Stage-2 kernel TV error ε₂&quot;, exact(eps2), Float64(eps2)],
+          [&quot;Certified bound 2·B·(ε₁ + ε₂)&quot;, exact(cert_bound), Float64(cert_bound)],
+          [&quot;Actual decision loss on test payoff&quot;, exact(actual_loss), Float64(actual_loss)]]; digits=3)</code></pre><table><tr><th style="text-align: left">fidelity quantity</th><th style="text-align: right">exact rational</th><th style="text-align: right">decimal (kg/ha)</th></tr><tr><td style="text-align: left">Stage-1 kernel TV error ε₁</td><td style="text-align: right">1/20</td><td style="text-align: right">0.05</td></tr><tr><td style="text-align: left">Stage-2 kernel TV error ε₂</td><td style="text-align: right">1/20</td><td style="text-align: right">0.05</td></tr><tr><td style="text-align: left">Certified bound 2·B·(ε₁ + ε₂)</td><td style="text-align: right">48</td><td style="text-align: right">48</td></tr><tr><td style="text-align: left">Actual decision loss on test payoff</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr></table><h2 id="4.-Dilation-versus-ex-ante-commitment-under-credal-uncertainty-(T13b)"><a class="docs-heading-anchor" href="#4.-Dilation-versus-ex-ante-commitment-under-credal-uncertainty-(T13b)">4. Dilation versus ex-ante commitment under credal uncertainty (T13b)</a><a id="4.-Dilation-versus-ex-ante-commitment-under-credal-uncertainty-(T13b)-1"></a><a class="docs-heading-anchor-permalink" href="#4.-Dilation-versus-ex-ante-commitment-under-credal-uncertainty-(T13b)" title="Permalink"></a></h2><p>When experts cannot agree on a single joint prior over coastal connectivity and adult cannibalism, their disagreement forms a <code>CredalSet</code>. Under uncommitted <code>GammaMaximin</code> updating (<code>robust_evsi</code>), conditioning on an experiment can <strong>dilate</strong> the posterior credal set so badly that the robust value of information turns <strong>strictly negative</strong> — seemingly telling managers to refuse free monitoring data!</p><p>Lean theorem <strong>T13b</strong> (<code>DecisionAnalysisProofs/Finite/Commitment.lean</code>) proves that committing ex ante to a signal-contingent <strong>randomised</strong> policy (<code>committed_robust_evsi</code>) eliminates negative robust EVSI and restores Blackwell monotonicity. We demonstrate this directly on a four-state coastal credal problem where two experts hold opposing views on whether offshore habitat overlap aligns with low or high larval influx, and a coarse hydrodynamic correlation survey (<code>e_corr</code>) checks whether the two axes align (<code>:aligned</code> vs. <code>:mismatched</code>):</p><pre><code class="language-julia hljs">states4 = [:closed_weak, :closed_strong, :open_weak, :open_strong]
+# Payoffs (scaled bivalve gain relative to holding status quo, exact rationals):
+# :stocking_corridor benefits when recruitment &amp; cannibalism align in columns 2 &amp; 4;
+# :adult_trapping benefits in columns 1 &amp; 3; :native_mpa is the safe compromise (0 gain ref).
+Q_dil = Rational{Int}[-100 120 -100 120;
+                       120 -100 120 -100;
+                         0    0   0    0]
+P_credal = CredalSet(states4,
+                     [Rational{Int}[1//2, 1//2, 0//1, 0//1],   # Expert 1: closed-lagoon prior
+                      Rational{Int}[0//1, 0//1, 1//2, 1//2]])  # Expert 2: open-Adriatic prior
+cred_prob = DecisionProblem(PayoffTable([:stocking_corridor, :adult_trapping, :native_mpa],
+                                        states4, Q_dil), P_credal; baseline=:native_mpa)
+e_corr = Experiment(Rational{Int}[1 0 0 1; 0 1 1 0];
+                    signals=[:aligned, :mismatched], states=states4)
+
+uncomm = robust_evsi(cred_prob, e_corr)
+comm   = committed_robust_evsi(cred_prob, e_corr)
+
+md_table([&quot;robust VOI formulation&quot;, &quot;act-now value&quot;, &quot;informed value&quot;, &quot;robust EVSI&quot;],
+         [[&quot;Uncommitted Γ-maximin (dilation!)&quot;, exact(uncomm.act_now), exact(uncomm.informed), exact(uncomm.value)],
+          [&quot;Committed randomised Γ-maximin (T13b)&quot;, exact(comm.act_now), exact(comm.informed), exact(comm.value)]])</code></pre><table><tr><th style="text-align: left">robust VOI formulation</th><th style="text-align: right">act-now value</th><th style="text-align: right">informed value</th><th style="text-align: right">robust EVSI</th></tr><tr><td style="text-align: left">Uncommitted Γ-maximin (dilation!)</td><td style="text-align: right">10</td><td style="text-align: right">0</td><td style="text-align: right">-10</td></tr><tr><td style="text-align: left">Committed randomised Γ-maximin (T13b)</td><td style="text-align: right">10</td><td style="text-align: right">10</td><td style="text-align: right">0</td></tr></table><p>Uncommitted <code>robust_evsi</code> returns <strong><code>-10</code> kg/ha</strong> (pure dilation: every signal widens the posterior credal hull until the worst-case prior forces a retreat to <code>:native_mpa</code>), whereas ex-ante randomised commitment via <code>committed_robust_evsi</code> guarantees nonnegative robust EVSI (<code>0</code>, and strictly positive whenever the experiment separates payoff-relevant states).</p><h2 id="5.-Certified-Blackwell-deficiency-of-biased-\\delta{15}\\text{N}-isotope-surveys"><a class="docs-heading-anchor" href="#5.-Certified-Blackwell-deficiency-of-biased-\\delta{15}\\text{N}-isotope-surveys">5. Certified Blackwell deficiency of biased <span>$\delta^{15}\text{N}$</span> isotope surveys</a><a id="5.-Certified-Blackwell-deficiency-of-biased-\\delta{15}\\text{N}-isotope-surveys-1"></a><a class="docs-heading-anchor-permalink" href="#5.-Certified-Blackwell-deficiency-of-biased-\\delta{15}\\text{N}-isotope-surveys" title="Permalink"></a></h2><p>In <code>DecisionAnalysis.jl</code> vignette 45, we saw numerically that ignoring Prado et al.’s (2024) experimental <strong><span>$-1.1‰$</span></strong> <span>$\delta^{15}\text{N}$</span> fractionation turns a naive isotope diet study harmful. Here we make that comparison <strong>decision-independent and formally certified</strong>: using exact rational likelihoods on the four coastal macro-states, we compare a biased isotope diet survey (<code>e_iso</code>) against a direct PIT-tag + juvenile quadrat BACI survey (<code>e_baci</code>), compute Le Cam’s exact Blackwell <code>deficiency</code>, solve the dual separating programme (<code>deficiency_lower_bound_model</code>), and export a <code>&quot;deficiency-witness/1&quot;</code> certificate accepted by Lean’s <code>check_certificate</code>!</p><pre><code class="language-julia hljs">L_baci = Rational{Int}[15//20  3//20  2//20  1//20;
+                        3//20 14//20  1//20  3//20;
+                        1//20  1//20 15//20  3//20;
+                        1//20  2//20  2//20 13//20]
+
+# Biased δ¹⁵N isotope survey: fractionation shift confounds strong-predation and weak-predation states
+L_iso  = Rational{Int}[11//20  9//20  7//20  6//20;
+                        5//20  6//20  7//20  7//20;
+                        4//20  5//20  6//20  7//20]
+
+e_baci = Experiment(L_baci; signals=[:z_cw, :z_cs, :z_ow, :z_os], states=states4)
+e_iso  = Experiment(L_iso;  signals=[:iso_low, :iso_mid, :iso_high], states=states4)
+
+δ_iso_to_baci = deficiency(e_iso, e_baci)
+δ_baci_to_iso = deficiency(e_baci, e_iso)
+
+# Export Lean-checkable witness certifying deficiency(e_iso, e_baci) &gt; 1//3
+def_path = joinpath(out_dir, &quot;prado_isotope_deficiency.json&quot;)
+export_deficiency_lower_bound_witness(def_path, e_iso, e_baci; epsilon=1//3)
+
+md_table([&quot;Blackwell comparison&quot;, &quot;exact rational&quot;, &quot;decimal&quot;],
+         [[&quot;deficiency(isotope → BACI+PIT)&quot;, exact(δ_iso_to_baci), Float64(δ_iso_to_baci)],
+          [&quot;deficiency(BACI+PIT → isotope)&quot;, exact(δ_baci_to_iso), Float64(δ_baci_to_iso)],
+          [&quot;Is isotope a garbling of BACI+PIT?&quot;, is_garbling_of(e_iso, e_baci) !== nothing, &quot;-&quot;],
+          [&quot;Certified strict lower bound ε&quot;, &quot;1/3&quot;, 1 / 3]]; digits=3)</code></pre><table><tr><th style="text-align: left">Blackwell comparison</th><th style="text-align: right">exact rational</th><th style="text-align: right">decimal</th></tr><tr><td style="text-align: left">deficiency(isotope → BACI+PIT)</td><td style="text-align: right">7691/18380</td><td style="text-align: right">0.418</td></tr><tr><td style="text-align: left">deficiency(BACI+PIT → isotope)</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr><tr><td style="text-align: left">Is isotope a garbling of BACI+PIT?</td><td style="text-align: right">yes</td><td style="text-align: right">-</td></tr><tr><td style="text-align: left">Certified strict lower bound ε</td><td style="text-align: right">1/3</td><td style="text-align: right">0.333</td></tr></table><h3 id="Live-Lean-4-verification-of-exported-certificates"><a class="docs-heading-anchor" href="#Live-Lean-4-verification-of-exported-certificates">Live Lean 4 verification of exported certificates</a><a id="Live-Lean-4-verification-of-exported-certificates-1"></a><a class="docs-heading-anchor-permalink" href="#Live-Lean-4-verification-of-exported-certificates" title="Permalink"></a></h3><p>Both exported JSON documents (<code>&quot;fidelity-chain-certificate/1&quot;</code> and <code>&quot;deficiency-witness/1&quot;</code>) are verified directly by <code>CategoricalDecisionAnalysis.jl</code>’s compiled Lean 4 checker (<code>proofs/.lake/build/bin/check_certificate</code>), which recomputes every rational inequality under Mathlib’s <code>Rat</code> kernel:</p><pre><code class="language-julia hljs">checker = joinpath(@__DIR__, &quot;..&quot;, &quot;..&quot;, &quot;proofs&quot;, &quot;.lake&quot;, &quot;build&quot;, &quot;bin&quot;,
+                   &quot;check_certificate&quot;)
+
+function lean_check(file)
+    println(&quot;check_certificate &quot;, basename(file))
+    if !isfile(checker)
+        println(&quot;  not run: build the checker first (cd proofs &amp;&amp; lake build check_certificate)&quot;)
+        return nothing
+    end
+    buf = IOBuffer()
+    proc = run(pipeline(ignorestatus(`$checker $file`); stdout=buf, stderr=buf))
+    foreach(line -&gt; println(&quot;  &quot;, line), split(chomp(String(take!(buf))), &#39;\n&#39;))
+    println(&quot;  exit code: &quot;, proc.exitcode)
+    return nothing
+end
+
+lean_check(fid_path)
+lean_check(def_path)</code></pre><pre><code class="nohighlight hljs">check_certificate octopus_fidelity_chain.json
+  schema: fidelity-chain-certificate/1
+  states: 3, boxes: 2
+  kernels column-stochastic: ok
+  errors bound the total variation: ok
+  range nonnegative: ok
+  bound = 2 * range * sum of errors: ok
+  accepted: yes
+  theorem Certificate.RawFidelity.accepts_sound: applies
+  exit code: 0
+check_certificate prado_isotope_deficiency.json
+  schema: deficiency-witness/1
+  actions: 4, states: 4, signals(e): 3, signals(e&#39;): 4
+  prior valid: ok
+  kernels stochastic: ok
+  within-state payoff range &lt;= 1: ok
+  accepted: yes
+  theorem Certificate.RawDeficiency.accepts_sound: applies
+  exit code: 0</code></pre><p>Because <code>deficiency(e_iso, e_baci)</code> strictly exceeds <code>1/3</code>, no post-processing or recalibration of the biased isotope counts can replicate the decision value of direct BACI + PIT-tag monitoring across bounded decision problems, and the exported <code>&quot;deficiency-witness/1&quot;</code> JSON furnishes the exact separating prior and <code>[0, 1]</code>-bounded payoff matrix proving that claim in Lean 4.</p><h2 id="6.-Risk-averse-sequential-control-via-CARA-transported-algebra-(C4)"><a class="docs-heading-anchor" href="#6.-Risk-averse-sequential-control-via-CARA-transported-algebra-(C4)">6. Risk-averse sequential control via CARA transported algebra (C4)</a><a id="6.-Risk-averse-sequential-control-via-CARA-transported-algebra-(C4)-1"></a><a class="docs-heading-anchor-permalink" href="#6.-Risk-averse-sequential-control-via-CARA-transported-algebra-(C4)" title="Permalink"></a></h2><p>Finally, suppose Emilia-Romagna’s clam cooperatives evaluate a two-season adaptive biocontrol sequence with constant absolute risk aversion (<code>ExponentialUtility</code>, <span>$r = 0.015$</span>). By Lean theorem <strong>C4</strong> (<code>TransportedAlgebra.lean</code>), <code>cara_algebra(r)</code> is an Eilenberg–Moore algebra of <code>DistributionMonad</code> that is monotone and translation-equivariant, so flat <code>backward_induction</code> coincides exactly with exhaustive <code>policy_search</code>:</p><pre><code class="language-julia hljs">α_cara = cara_algebra(0.015)
+println(&quot;CARA algebra laws: is_algebra=&quot;, is_algebra(α_cara),
+        &quot;, translation_equivariant=&quot;, is_translation_equivariant(α_cara),
+        &quot;, class=&quot;, backward_induction_class(α_cara))
+
+seq_prob = SequentialProblem(
+    [DecisionStage(:s1, [:native_mpa, :octo_blu_stocking]),
+     ChanceStage(:oct, [:low_oct, :high_oct],
+                 h -&gt; h[1] === :native_mpa ?
+                      FiniteDistribution([:low_oct, :high_oct], [0.42, 0.58]) :
+                      FiniteDistribution([:low_oct, :high_oct], [0.32, 0.68])),
+     DecisionStage(:s2, [:hold, :balanced_trap, :adult_trap]),
+     ChanceStage(:reb, [:stable, :hydra_pulse],
+                 h -&gt; h[3] === :adult_trap &amp;&amp; h[2] === :low_oct ?
+                      FiniteDistribution([:stable, :hydra_pulse], [0.40, 0.60]) :
+                      h[3] === :adult_trap ?
+                      FiniteDistribution([:stable, :hydra_pulse], [0.75, 0.25]) :
+                      FiniteDistribution([:stable, :hydra_pulse], [0.92, 0.08]))],
+    function (h)
+        r1 = h[1] === :native_mpa ? 72.0 : 52.0
+        r2 = if h[3] === :hold
+            h[2] === :high_oct ? 175.0 : 85.0
+        elseif h[3] === :balanced_trap
+            (h[2] === :high_oct ? 168.0 : 128.0)
+        else
+            h[4] === :hydra_pulse ? 20.0 : 175.0
+        end
+        return r1 + r2
+    end)
+
+bi_rn   = backward_induction(seq_prob, ExpectationAlgebra())
+bi_cara = backward_induction(seq_prob, α_cara)
+ex_cara = policy_search(seq_prob, α_cara)
+
+md_table([&quot;criterion&quot;, &quot;backward_induction CE&quot;, &quot;exhaustive policy_search CE&quot;, &quot;Stage-1 choice&quot;, &quot;Stage-2 (low_oct)&quot;, &quot;Stage-2 (high_oct)&quot;],
+         [[&quot;Risk-neutral (ExpectationAlgebra)&quot;, bi_rn.value, policy_search(seq_prob, ExpectationAlgebra()).value,
+           bi_rn.policy[()], bi_rn.policy[(bi_rn.policy[()], :low_oct)], bi_rn.policy[(bi_rn.policy[()], :high_oct)]],
+          [&quot;Risk-averse CARA (r = 0.015)&quot;, bi_cara.value, ex_cara.value,
+           bi_cara.policy[()], bi_cara.policy[(bi_cara.policy[()], :low_oct)], bi_cara.policy[(bi_cara.policy[()], :high_oct)]]];
+         digits=2)</code></pre><pre><code class="nohighlight hljs">CARA algebra laws: is_algebra=true, translation_equivariant=true, class=flat</code></pre><table><tr><th style="text-align: left">criterion</th><th style="text-align: right">backward_induction CE</th><th style="text-align: right">exhaustive policy_search CE</th><th style="text-align: right">Stage-1 choice</th><th style="text-align: right">Stage-2 (low_oct)</th><th style="text-align: right">Stage-2 (high_oct)</th></tr><tr><td style="text-align: left">Risk-neutral (ExpectationAlgebra)</td><td style="text-align: right">227.26</td><td style="text-align: right">227.26</td><td style="text-align: right"><code>native_mpa</code></td><td style="text-align: right"><code>balanced_trap</code></td><td style="text-align: right"><code>hold</code></td></tr><tr><td style="text-align: left">Risk-averse CARA (r = 0.015)</td><td style="text-align: right">223.15</td><td style="text-align: right">223.15</td><td style="text-align: right"><code>native_mpa</code></td><td style="text-align: right"><code>balanced_trap</code></td><td style="text-align: right"><code>hold</code></td></tr></table><pre><code class="language-julia hljs">p_def = Plots.bar([&quot;isotope → BACI+PIT&quot;, &quot;BACI+PIT → isotope&quot;],
+                  [Float64(δ_iso_to_baci), Float64(δ_baci_to_iso)];
+                  color=[:crimson, :steelblue], legend=false,
+                  ylabel=&quot;Le Cam Blackwell deficiency δ&quot;,
+                  title=&quot;Certified survey deficiency (Prado δ¹⁵N bias)&quot;)
+Plots.hline!(p_def, [1/3]; ls=:dash, color=:black)
+
+p_rob = Plots.bar([&quot;Uncommitted\nΓ-maximin&quot;, &quot;Committed\nΓ-maximin (T13b)&quot;],
+                  [Float64(uncomm.value), Float64(comm.value)];
+                  color=[:crimson, :teal], legend=false,
+                  ylabel=&quot;robust EVSI (kg/ha)&quot;,
+                  title=&quot;Dilation eliminated by ex-ante commitment&quot;)
+Plots.hline!(p_rob, [0.0]; ls=:dash, color=:black)
+png_figure(Plots.plot(p_def, p_rob; layout=(1, 2), size=(940, 380)))</code></pre><p><img src="../08_octopus_biocontrol_pipeline_files/figure-commonmark/cell-11-output-1.png" alt/></p><h2 id="Summary"><a class="docs-heading-anchor" href="#Summary">Summary</a><a id="Summary-1"></a><a class="docs-heading-anchor-permalink" href="#Summary" title="Permalink"></a></h2><ul><li><strong>Composition with guarantees:</strong> <code>pareto_compose</code> builds the exact multi-objective biocontrol frontier across seasons without exponential joint-policy blow-up;</li><li><strong>Structural clarity:</strong> <code>observation_can_matter</code> cleanly separates when raw hatchery paralarval counts are redundant (Markov chain) versus diagnostically informative (collider with coastal regime);</li><li><strong>Machine-checkable certificates:</strong> both the emulator decision-loss bound (<code>&quot;fidelity-chain-certificate/1&quot;</code>) and the Prado isotope survey deficiency (<code>&quot;deficiency-witness/1&quot;</code>) export exact rational JSON documents verifiable by Lean 4’s <code>check_certificate</code>.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../07_bd_epizootic_response_as_a_pipeline/">« Bd epizootic response as a pipeline</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 2 December 2026 21:04">Wednesday 2 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
