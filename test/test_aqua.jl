@@ -7,11 +7,16 @@ using Aqua: Aqua
     # On Windows the Graphviz binary that Catlab's Graphviz extension runs while
     # precompiling cannot write its configuration file, so the subprocess that Aqua starts
     # for the persistent-task check fails before it measures anything.
-    Aqua.test_all(CDA; persistent_tasks=!Sys.iswindows(),
-                  stale_deps=(;
-                              ignore=[:ACSets, :BayesianNetworkFormats,
-                                      :BayesianNetworkInference,
-                                      :CategoricalBayesianNetworks,
-                                      :EcologicalInterfaces,
-                                      :StructuredPopulationCore]))
+    Aqua.test_all(
+        CDA; persistent_tasks = !Sys.iswindows(),
+        stale_deps = (;
+            ignore = [
+                :ACSets, :BayesianNetworkFormats,
+                :BayesianNetworkInference,
+                :CategoricalBayesianNetworks,
+                :EcologicalInterfaces,
+                :StructuredPopulationCore,
+            ],
+        )
+    )
 end

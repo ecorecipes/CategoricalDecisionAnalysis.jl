@@ -20,7 +20,7 @@ julia --project -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 
 - Julia ≥ 1.12. Every dependency, including stdlibs and test-only extras, has a `[compat]` entry; Catlab,
   GATlab and ACSets are pinned as in the rest of the organisation.
-- Format with JuliaFormatter using the repository `.JuliaFormatter.toml` (`style = "yas"`).
+- Format with `Runic.jl` (`julia --project=@runic -m Runic --inplace .`).
 - `snake_case` for functions and variables, `CamelCase` for types, a leading underscore for internal
   helpers. British spelling in prose, American in identifiers. No emojis.
 - Public names have docstrings with a signature line, a one-sentence summary, the conventions that fix the

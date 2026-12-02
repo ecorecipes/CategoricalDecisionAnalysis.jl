@@ -22,8 +22,12 @@ function _check_1d_grid(x::AbstractVector{<:Real})
     all(isfinite, x) || throw(ArgumentError("1D metric grid entries must be finite"))
     for i in 1:(length(x) - 1)
         x[i] < x[i + 1] ||
-            throw(ArgumentError("1D metric grid must be strictly increasing, got " *
-                                "x[$i] = $(x[i]) >= x[$(i + 1)] = $(x[i + 1])"))
+            throw(
+            ArgumentError(
+                "1D metric grid must be strictly increasing, got " *
+                    "x[$i] = $(x[i]) >= x[$(i + 1)] = $(x[i + 1])"
+            )
+        )
     end
     return x
 end
@@ -41,14 +45,22 @@ function _check_metric_matrix(D::AbstractMatrix{<:Real})
             D[i, j] >= -atol && D[j, i] >= -atol ||
                 throw(ArgumentError("metric matrix has negative entry D[$i, $j]"))
             abs(D[i, j] - D[j, i]) <= atol ||
-                throw(ArgumentError("metric matrix is not symmetric at ($i, $j): " *
-                                    "$(D[i, j]) vs $(D[j, i])"))
+                throw(
+                ArgumentError(
+                    "metric matrix is not symmetric at ($i, $j): " *
+                        "$(D[i, j]) vs $(D[j, i])"
+                )
+            )
         end
     end
     for i in 1:n, j in 1:n, k in 1:n
         D[i, k] <= D[i, j] + D[j, k] + atol ||
-            throw(ArgumentError("metric matrix violates the triangle inequality at " *
-                                "($i, $j, $k): $(D[i, k]) > $(D[i, j]) + $(D[j, k])"))
+            throw(
+            ArgumentError(
+                "metric matrix violates the triangle inequality at " *
+                    "($i, $j, $k): $(D[i, k]) > $(D[i, j]) + $(D[j, k])"
+            )
+        )
     end
     return D
 end
@@ -69,8 +81,10 @@ finite probability distributions `p` and `q` (probability vectors or `FiniteBeli
   linear programme via JuMP and `DecisionAnalysis.solve_program` (exact `Rational{BigInt}`
   simplex by default, or an optional `optimizer` such as `HiGHS.Optimizer`).
 """
-function wasserstein_distance(p::AbstractVector{<:Real}, q::AbstractVector{<:Real},
-                              grid::AbstractVector{<:Real}; optimizer=nothing)
+function wasserstein_distance(
+        p::AbstractVector{<:Real}, q::AbstractVector{<:Real},
+        grid::AbstractVector{<:Real}; optimizer = nothing
+    )
     _check_prob_vector(p, "p")
     _check_prob_vector(q, "q")
     _check_1d_grid(grid)
@@ -90,8 +104,10 @@ function wasserstein_distance(p::AbstractVector{<:Real}, q::AbstractVector{<:Rea
     return total
 end
 
-function wasserstein_distance(p::AbstractVector{<:Real}, q::AbstractVector{<:Real},
-                              D::AbstractMatrix{<:Real}; optimizer=nothing)
+function wasserstein_distance(
+        p::AbstractVector{<:Real}, q::AbstractVector{<:Real},
+        D::AbstractMatrix{<:Real}; optimizer = nothing
+    )
     _check_prob_vector(p, "p")
     _check_prob_vector(q, "q")
     _check_metric_matrix(D)
@@ -111,14 +127,14 @@ function wasserstein_distance(p::AbstractVector{<:Real}, q::AbstractVector{<:Rea
     sol.status === :optimal || throw(LinearProgramError(:wasserstein_distance, sol.status))
     obj = sol.objective
     if _exact(S) && S <: Rational{Int} &&
-       typemin(Int) <= numerator(obj) <= typemax(Int) &&
-       typemin(Int) <= denominator(obj) <= typemax(Int)
+            typemin(Int) <= numerator(obj) <= typemax(Int) &&
+            typemin(Int) <= denominator(obj) <= typemax(Int)
         return Rational{Int}(obj)
     end
     return _exact(S) ? obj : Float64(obj)
 end
 
-function wasserstein_distance(p::FiniteBelief, q::FiniteBelief, metric; optimizer=nothing)
+function wasserstein_distance(p::FiniteBelief, q::FiniteBelief, metric; optimizer = nothing)
     p.states == q.states ||
         throw(LabelMismatchError("belief states", p.states, q.states))
     return wasserstein_distance(p.probabilities, q.probabilities, metric; optimizer)
@@ -171,8 +187,12 @@ function lipschitz_constant(u::AbstractVector{<:Real}, D::AbstractMatrix{<:Real}
         dij = D[i, j]
         if iszero(dij)
             iszero(du) ||
-                throw(ArgumentError("utility differs at zero-distance states ($i, $j): " *
-                                    "$(u[i]) != $(u[j])"))
+                throw(
+                ArgumentError(
+                    "utility differs at zero-distance states ($i, $j): " *
+                        "$(u[i]) != $(u[j])"
+                )
+            )
             continue
         end
         slope = exact ? du // dij : Float64(du) / Float64(dij)
@@ -200,20 +220,28 @@ Also consumes a `ResilienceCore.CoarseningBound` whose `metric === :wasserstein`
 tighter than the total-variation bound `B · TV(p, q)` (and `2 · B · TV(p, q)`) whenever
 approximation error shifts mass locally between adjacent ordered bins.
 """
-function wasserstein_fidelity_bound(p, q, u::AbstractVector{<:Real}, metric;
-                                    decision_loss::Bool=false, optimizer=nothing)
+function wasserstein_fidelity_bound(
+        p, q, u::AbstractVector{<:Real}, metric;
+        decision_loss::Bool = false, optimizer = nothing
+    )
     w1 = wasserstein_distance(p, q, metric; optimizer)
     L = lipschitz_constant(u, metric)
     return decision_loss ? 2 * L * w1 : L * w1
 end
 
-function wasserstein_fidelity_bound(bound::ResilienceCore.CoarseningBound,
-                                    u::AbstractVector{<:Real}, metric;
-                                    decision_loss::Bool=false)
+function wasserstein_fidelity_bound(
+        bound::ResilienceCore.CoarseningBound,
+        u::AbstractVector{<:Real}, metric;
+        decision_loss::Bool = false
+    )
     bound.metric === :wasserstein ||
-        throw(ArgumentError("wasserstein_fidelity_bound requires a CoarseningBound with " *
-                            "metric === :wasserstein, got :$(bound.metric)"))
+        throw(
+        ArgumentError(
+            "wasserstein_fidelity_bound requires a CoarseningBound with " *
+                "metric === :wasserstein, got :$(bound.metric)"
+        )
+    )
     L = lipschitz_constant(u, metric)
     return decision_loss ? 2 * Float64(L) * bound.error_bound :
-           Float64(L) * bound.error_bound
+        Float64(L) * bound.error_bound
 end

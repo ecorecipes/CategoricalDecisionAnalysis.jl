@@ -31,7 +31,7 @@ const DEFICIENCY_WITNESS_SCHEMA = "deficiency-witness/1"
 _cert_number(x::Integer) = string('"', x, '"')
 function _cert_number(x::Rational)
     return isone(denominator(x)) ? string('"', numerator(x), '"') :
-           string('"', numerator(x), '/', denominator(x), '"')
+        string('"', numerator(x), '/', denominator(x), '"')
 end
 _cert_vector(v::AbstractVector) = "[" * join((_cert_number(x) for x in v), ", ") * "]"
 function _cert_matrix(M::AbstractMatrix)
@@ -76,18 +76,28 @@ is not column-stochastic or not optimal throws `WitnessError`, and entries that 
 not integers or rationals throw `InexactCertificateError` (both from
 DecisionAnalysis). Needs a single finite prior.
 """
-function export_policy_certificate(dest, problem::DecisionProblem, experiment::Experiment;
-                                   policy=nothing)
+function export_policy_certificate(
+        dest, problem::DecisionProblem, experiment::Experiment;
+        policy = nothing
+    )
     problem.belief isa FiniteBelief ||
-        throw(BeliefFormError(:export_policy_certificate, nameof(typeof(problem.belief)),
-                              "a certificate states exact numbers for a single finite " *
-                              "prior"))
+        throw(
+        BeliefFormError(
+            :export_policy_certificate, nameof(typeof(problem.belief)),
+            "a certificate states exact numbers for a single finite " *
+                "prior"
+        )
+    )
     Q = problem.payoff.Q[problem.feasible, :]
     p = problem.belief.probabilities
     L = experiment.likelihood
     size(L, 2) == length(p) ||
-        throw(ArgumentError("the experiment has $(size(L, 2)) states and the problem " *
-                            "$(length(p))"))
+        throw(
+        ArgumentError(
+            "the experiment has $(size(L, 2)) states and the problem " *
+                "$(length(p))"
+        )
+    )
     _require_exact_entries("payoff", Q)
     _require_exact_entries("prior", p)
     _require_exact_entries("likelihood", L)
@@ -95,32 +105,46 @@ function export_policy_certificate(dest, problem::DecisionProblem, experiment::E
     na, nz = size(c)
     dual = [maximum(view(c, :, z)) for z in 1:nz]
     π = if policy === nothing
-        [a == findfirst(==(dual[z]), view(c, :, z)) ? 1 // 1 : 0 // 1
-         for a in 1:na, z in 1:nz]
+        [
+            a == findfirst(==(dual[z]), view(c, :, z)) ? 1 // 1 : 0 // 1
+                for a in 1:na, z in 1:nz
+        ]
     else
         _require_exact_entries("policy", policy)
         size(policy) == (na, nz) ||
-            throw(WitnessError("the policy is $(size(policy)); it needs one row per " *
-                               "feasible action and one column per signal, ($na, $nz)"))
+            throw(
+            WitnessError(
+                "the policy is $(size(policy)); it needs one row per " *
+                    "feasible action and one column per signal, ($na, $nz)"
+            )
+        )
         policy .// 1
     end
-    all(>=(0), π) && all(isone, sum(π; dims=1)) ||
+    all(>=(0), π) && all(isone, sum(π; dims = 1)) ||
         throw(WitnessError("the policy is not column-stochastic"))
     value = sum(dual)
     sum(π .* c) == value ||
-        throw(WitnessError("the policy is not optimal: its objective is $(sum(π .* c)) " *
-                           "and the optimum is $value"))
-    text = string("{\n  \"schema\": \"", POLICY_CERTIFICATE_SCHEMA, "\",\n  \"payoff\": ",
-                  _cert_matrix(Q), ",\n  \"prior\": ", _cert_vector(p),
-                  ",\n  \"likelihood\": ", _cert_matrix(L), ",\n  \"policy\": ",
-                  _cert_matrix(π), ",\n  \"dual\": ", _cert_vector(dual),
-                  ",\n  \"value\": ", _cert_number(value), "\n}\n")
+        throw(
+        WitnessError(
+            "the policy is not optimal: its objective is $(sum(π .* c)) " *
+                "and the optimum is $value"
+        )
+    )
+    text = string(
+        "{\n  \"schema\": \"", POLICY_CERTIFICATE_SCHEMA, "\",\n  \"payoff\": ",
+        _cert_matrix(Q), ",\n  \"prior\": ", _cert_vector(p),
+        ",\n  \"likelihood\": ", _cert_matrix(L), ",\n  \"policy\": ",
+        _cert_matrix(π), ",\n  \"dual\": ", _cert_vector(dual),
+        ",\n  \"value\": ", _cert_number(value), "\n}\n"
+    )
     return _write_text(dest, text)
 end
 
-function export_policy_certificate(dest, p::DecisionPipeline; policy=nothing)
-    return export_policy_certificate(dest, decision_problem(p), observation_experiment(p);
-                                     policy)
+function export_policy_certificate(dest, p::DecisionPipeline; policy = nothing)
+    return export_policy_certificate(
+        dest, decision_problem(p), observation_experiment(p);
+        policy
+    )
 end
 
 """
@@ -149,20 +173,30 @@ rationals throw `InexactCertificateError`. The schema covers chains on one state
 space only; the bound that [`fidelity_bound`](@ref) reads off a general pipeline has
 no certificate yet.
 """
-function export_fidelity_chain_certificate(dest, exact::AbstractVector,
-                                           approx::AbstractVector; range::Real,
-                                           errors=nothing)
+function export_fidelity_chain_certificate(
+        dest, exact::AbstractVector,
+        approx::AbstractVector; range::Real,
+        errors = nothing
+    )
     length(exact) == length(approx) && !isempty(exact) ||
         throw(ArgumentError("give one approximate kernel per exact kernel, at least one"))
     n = size(first(exact), 1)
     for (what, Ks) in (("exact", exact), ("approximate", approx)), K in Ks
         _require_exact_entries("$what kernel", K)
         size(K) == (n, n) ||
-            throw(WitnessError("every kernel of the chain must be $n × $n; one is " *
-                               "$(size(K))"))
-        all(>=(0), K) && all(isone, sum(K; dims=1)) ||
-            throw(WitnessError("an $what kernel of the chain is not column-stochastic " *
-                               "(the bound needs normalised boxes)"))
+            throw(
+            WitnessError(
+                "every kernel of the chain must be $n × $n; one is " *
+                    "$(size(K))"
+            )
+        )
+        all(>=(0), K) && all(isone, sum(K; dims = 1)) ||
+            throw(
+            WitnessError(
+                "an $what kernel of the chain is not column-stochastic " *
+                    "(the bound needs normalised boxes)"
+            )
+        )
     end
     _require_exact_entries("range", range)
     range >= 0 || throw(ArgumentError("the range must be nonnegative, got $range"))
@@ -172,29 +206,43 @@ function export_fidelity_chain_certificate(dest, exact::AbstractVector,
         throw(ArgumentError("$(length(stated)) errors for $(length(actual)) boxes"))
     foreach(e -> _require_exact_entries("error", e), stated)
     all(stated .>= actual) ||
-        throw(WitnessError("a stated error is smaller than the distance between the " *
-                           "exact and the approximate kernel: $stated against $actual"))
+        throw(
+        WitnessError(
+            "a stated error is smaller than the distance between the " *
+                "exact and the approximate kernel: $stated against $actual"
+        )
+    )
     bound = decision_loss_bound(range, sum(stated))
-    boxes = join(("    {\"exact\": " * _cert_matrix(K) * ",\n     \"approx\": " *
-                  _cert_matrix(K′) * ",\n     \"error\": " * _cert_number(e) * "}"
-                  for (K, K′, e) in zip(exact, approx, stated)), ",\n")
-    text = string("{\n  \"schema\": \"", FIDELITY_CHAIN_CERTIFICATE_SCHEMA,
-                  "\",\n  \"boxes\": [\n", boxes, "\n  ],\n  \"range\": ",
-                  _cert_number(range), ",\n  \"bound\": ", _cert_number(bound), "\n}\n")
+    boxes = join(
+        (
+            "    {\"exact\": " * _cert_matrix(K) * ",\n     \"approx\": " *
+                _cert_matrix(K′) * ",\n     \"error\": " * _cert_number(e) * "}"
+                for (K, K′, e) in zip(exact, approx, stated)
+        ), ",\n"
+    )
+    text = string(
+        "{\n  \"schema\": \"", FIDELITY_CHAIN_CERTIFICATE_SCHEMA,
+        "\",\n  \"boxes\": [\n", boxes, "\n  ],\n  \"range\": ",
+        _cert_number(range), ",\n  \"bound\": ", _cert_number(bound), "\n}\n"
+    )
     return _write_text(dest, text)
 end
 
 function _check_experiment_states(e::Experiment, e′::Experiment)
     size(e.likelihood, 2) == size(e′.likelihood, 2) ||
-        throw(ArgumentError("experiments have $(size(e.likelihood, 2)) and " *
-                            "$(size(e′.likelihood, 2)) states"))
+        throw(
+        ArgumentError(
+            "experiments have $(size(e.likelihood, 2)) and " *
+                "$(size(e′.likelihood, 2)) states"
+        )
+    )
     if e.states !== nothing && e′.states !== nothing
         e.states == e′.states ||
             throw(LabelMismatchError("states of experiments", e.states, e′.states))
     end
     nθ = size(e.likelihood, 2)
     return e.states !== nothing ? e.states :
-           e′.states !== nothing ? e′.states : [Symbol(:s_, i) for i in 1:nθ]
+        e′.states !== nothing ? e′.states : [Symbol(:s_, i) for i in 1:nθ]
 end
 
 """
@@ -227,12 +275,18 @@ function deficiency_lower_bound_model(e::Experiment, e′::Experiment)
     u = JuMP.@variable(model, [1:nz], base_name = "u")
     simplex = JuMP.@constraint(model, sum(p) == one(T))
     upper = JuMP.@constraint(model, [zt = 1:nt, θ = 1:nθ], W[zt, θ] - p[θ] <= zero(T))
-    best = JuMP.@constraint(model, [z = 1:nz, zt = 1:nt],
-                            u[z] - sum(L[z, θ] * W[zt, θ] for θ in 1:nθ) >= zero(T))
-    JuMP.@objective(model, Max,
-                    sum(Lt[zt, θ] * W[zt, θ] for zt in 1:nt, θ in 1:nθ) - sum(u))
-    return DecisionProgram(:deficiency_lower_bound, model, (; p, W, u),
-                           (; simplex, upper, best))
+    best = JuMP.@constraint(
+        model, [z = 1:nz, zt = 1:nt],
+        u[z] - sum(L[z, θ] * W[zt, θ] for θ in 1:nθ) >= zero(T)
+    )
+    JuMP.@objective(
+        model, Max,
+        sum(Lt[zt, θ] * W[zt, θ] for zt in 1:nt, θ in 1:nθ) - sum(u)
+    )
+    return DecisionProgram(
+        :deficiency_lower_bound, model, (; p, W, u),
+        (; simplex, upper, best)
+    )
 end
 
 """
@@ -255,9 +309,11 @@ When `payoff` and `prior` are omitted, they are computed automatically by solvin
 rational arithmetic. Nothing is written unless the exact check succeeds; otherwise
 `WitnessError` is thrown. Non-exact inputs throw `InexactCertificateError`.
 """
-function export_deficiency_lower_bound_witness(dest, e::Experiment, e′::Experiment;
-                                               epsilon::Real=0 // 1, payoff=nothing,
-                                               prior=nothing, optimizer=nothing)
+function export_deficiency_lower_bound_witness(
+        dest, e::Experiment, e′::Experiment;
+        epsilon::Real = 0 // 1, payoff = nothing,
+        prior = nothing, optimizer = nothing
+    )
     states = _check_experiment_states(e, e′)
     _require_exact_entries("experiment e", e.likelihood)
     _require_exact_entries("experiment e′", e′.likelihood)
@@ -272,9 +328,11 @@ function export_deficiency_lower_bound_witness(dest, e::Experiment, e′::Experi
         psol = sol.values.p
         Wsol = sol.values.W
         nt = size(Wsol, 1)
-        Qsol = [iszero(psol[θ]) ? zero(Rational{BigInt}) :
+        Qsol = [
+            iszero(psol[θ]) ? zero(Rational{BigInt}) :
                 Rational{BigInt}(Wsol[zt, θ] // psol[θ])
-                for zt in 1:nt, θ in 1:nθ]
+                for zt in 1:nt, θ in 1:nθ
+        ]
         Qsol, Rational{BigInt}[Rational{BigInt}(x) for x in psol]
     else
         _require_exact_entries("payoff", payoff)
@@ -290,8 +348,12 @@ function export_deficiency_lower_bound_witness(dest, e::Experiment, e′::Experi
         throw(WitnessError("prior is not a valid probability distribution"))
     for θ in 1:nθ
         maximum(view(Q, :, θ)) - minimum(view(Q, :, θ)) <= 1 ||
-            throw(WitnessError("within-state payoff range in state $(states[θ]) " *
-                               "exceeds 1"))
+            throw(
+            WitnessError(
+                "within-state payoff range in state $(states[θ]) " *
+                    "exceeds 1"
+            )
+        )
     end
     actions = [Symbol(:a_, i) for i in axes(Q, 1)]
     prob = DecisionProblem(PayoffTable(actions, states, Q), FiniteBelief(states, p))
@@ -299,11 +361,13 @@ function export_deficiency_lower_bound_witness(dest, e::Experiment, e′::Experi
     eps_rat = Rational{BigInt}(epsilon)
     eps_rat < gap ||
         throw(WitnessError("witness gap $gap does not strictly exceed epsilon $eps_rat"))
-    text = string("{\n  \"schema\": \"", DEFICIENCY_WITNESS_SCHEMA, "\",\n  \"e\": ",
-                  _cert_matrix(e.likelihood), ",\n  \"e_prime\": ",
-                  _cert_matrix(e′.likelihood), ",\n  \"epsilon\": ",
-                  _cert_number(eps_rat), ",\n  \"payoff\": ", _cert_matrix(Q),
-                  ",\n  \"prior\": ", _cert_vector(p), ",\n  \"gap\": ",
-                  _cert_number(gap), "\n}\n")
+    text = string(
+        "{\n  \"schema\": \"", DEFICIENCY_WITNESS_SCHEMA, "\",\n  \"e\": ",
+        _cert_matrix(e.likelihood), ",\n  \"e_prime\": ",
+        _cert_matrix(e′.likelihood), ",\n  \"epsilon\": ",
+        _cert_number(eps_rat), ",\n  \"payoff\": ", _cert_matrix(Q),
+        ",\n  \"prior\": ", _cert_vector(p), ",\n  \"gap\": ",
+        _cert_number(gap), "\n}\n"
+    )
     return _write_text(dest, text)
 end

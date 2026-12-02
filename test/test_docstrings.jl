@@ -14,11 +14,11 @@ function owned_undocumented(M)
 end
 
 # Every name exported by a module or by any module nested in it.
-function all_exports(M::Module, seen=Set{Module}())
+function all_exports(M::Module, seen = Set{Module}())
     M in seen && return Set{Symbol}()
     push!(seen, M)
     found = Set{Symbol}(names(M))
-    for n in names(M; all=true)
+    for n in names(M; all = true)
         isdefined(M, n) || continue
         v = getfield(M, n)
         v isa Module && v !== M && parentmodule(v) === M &&
@@ -42,10 +42,12 @@ end
         end
     end
 
-    owned = Set(n
-                for n in exported
-                if n !== :CategoricalDecisionAnalysis &&
-                   Base.which(CDA, n) === CDA)
+    owned = Set(
+        n
+            for n in exported
+            if n !== :CategoricalDecisionAnalysis &&
+            Base.which(CDA, n) === CDA
+    )
 
     @testset "no export shadows a name of Catlab, the core or the stack below" begin
         # The Catlab generics this package gives methods to are Catlab's own bindings.
@@ -54,12 +56,14 @@ end
         end
         @test CDA.evaluate === MarkovCategories.evaluate
         @test MarkovCategories.evaluate === Catlab.evaluate
-        others = union(all_exports(Catlab), all_exports(ACSets),
-                       all_exports(MarkovCategories),
-                       Set(names(DecisionAnalysis)), Set(names(FiniteKernels)),
-                       Set(names(CategoricalInfluenceDiagrams)),
-                       Set(names(InfluenceDiagrams)),
-                       Set(names(CategoricalBayesianNetworks)), Set(names(JuMP)))
+        others = union(
+            all_exports(Catlab), all_exports(ACSets),
+            all_exports(MarkovCategories),
+            Set(names(DecisionAnalysis)), Set(names(FiniteKernels)),
+            Set(names(CategoricalInfluenceDiagrams)),
+            Set(names(InfluenceDiagrams)),
+            Set(names(CategoricalBayesianNetworks)), Set(names(JuMP))
+        )
         clashes = intersect(owned, others)
         @test isempty(clashes)
         # nor a name that Base exports
@@ -81,16 +85,20 @@ end
         @test CDA.FunctionUtility === InfluenceDiagrams.FunctionUtility
         @test CDA.FunctionUtility === CategoricalInfluenceDiagrams.FunctionUtility
         @test Base.which(CDA, :AbstractUtility) ===
-              Base.which(InfluenceDiagrams, :AbstractUtility)
+            Base.which(InfluenceDiagrams, :AbstractUtility)
         @test Base.which(CDA, :FunctionUtility) ===
-              Base.which(InfluenceDiagrams, :FunctionUtility)
+            Base.which(InfluenceDiagrams, :FunctionUtility)
         # Loading both CategoricalDecisionAnalysis and InfluenceDiagrams together
         # resolves AbstractUtility and FunctionUtility unambiguously.
         m = Module()
         Core.eval(m, :(using CategoricalDecisionAnalysis, InfluenceDiagrams))
-        @test Core.eval(m,
-                        :(AbstractUtility === CategoricalDecisionAnalysis.AbstractUtility))
-        @test Core.eval(m,
-                        :(FunctionUtility === CategoricalDecisionAnalysis.FunctionUtility))
+        @test Core.eval(
+            m,
+            :(AbstractUtility === CategoricalDecisionAnalysis.AbstractUtility)
+        )
+        @test Core.eval(
+            m,
+            :(FunctionUtility === CategoricalDecisionAnalysis.FunctionUtility)
+        )
     end
 end

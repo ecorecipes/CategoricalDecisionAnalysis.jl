@@ -33,11 +33,13 @@ All generators must share the same `dom` and `codom`. Exact `Rational` element t
 preserved. See [`tensor_graded`](@ref), [`compose_graded`](@ref),
 [`graded_lower_expectation`](@ref), and [`graded_upper_expectation`](@ref).
 """
-struct GradedCredalKernel{T<:Real}
+struct GradedCredalKernel{T <: Real}
     generators::Vector{FiniteKernel{T}}
     grade::Symbol
-    function GradedCredalKernel{T}(generators::AbstractVector{<:FiniteKernel},
-                                   grade::Symbol) where {T<:Real}
+    function GradedCredalKernel{T}(
+            generators::AbstractVector{<:FiniteKernel},
+            grade::Symbol
+        ) where {T <: Real}
         isempty(generators) &&
             throw(ArgumentError("GradedCredalKernel requires at least one generating FiniteKernel"))
         grade in CREDAL_GRADES ||
@@ -46,11 +48,17 @@ struct GradedCredalKernel{T<:Real}
         c = first(generators).codom
         for k in generators
             (k.dom == d && k.codom == c) ||
-                throw(ArgumentError("all generators of a GradedCredalKernel must share " *
-                                    "the same domain and codomain"))
+                throw(
+                ArgumentError(
+                    "all generators of a GradedCredalKernel must share " *
+                        "the same domain and codomain"
+                )
+            )
         end
-        gens = FiniteKernel{T}[FiniteKernel{T}(k.dom, k.codom, k.table; check=false)
-                               for k in generators]
+        gens = FiniteKernel{T}[
+            FiniteKernel{T}(k.dom, k.codom, k.table; check = false)
+                for k in generators
+        ]
         # Preserve index ordering for :epistemic_coupled (duplicates may carry scenario pairing),
         # deduplicate for independent / strongly_independent hulls.
         stored = grade === :epistemic_coupled ? gens : unique(gens)
@@ -58,8 +66,10 @@ struct GradedCredalKernel{T<:Real}
     end
 end
 
-function GradedCredalKernel(generators::AbstractVector{<:FiniteKernel},
-                            grade::Symbol=:strongly_independent)
+function GradedCredalKernel(
+        generators::AbstractVector{<:FiniteKernel},
+        grade::Symbol = :strongly_independent
+    )
     isempty(generators) &&
         throw(ArgumentError("GradedCredalKernel requires at least one generating FiniteKernel"))
     T = mapreduce(eltype, promote_type, generators)
@@ -74,7 +84,7 @@ Base.eltype(::GradedCredalKernel{T}) where {T} = T
 function Base.:(==)(a::GradedCredalKernel, b::GradedCredalKernel)
     a.grade === b.grade && dom(a) == dom(b) && codom(a) == codom(b) || return false
     return a.grade === :epistemic_coupled ? a.generators == b.generators :
-           issetequal(a.generators, b.generators)
+        issetequal(a.generators, b.generators)
 end
 
 function Base.hash(k::GradedCredalKernel, h::UInt)
@@ -83,20 +93,26 @@ function Base.hash(k::GradedCredalKernel, h::UInt)
 end
 
 function Base.show(io::IO, k::GradedCredalKernel{T}) where {T}
-    return print(io, "GradedCredalKernel{", T, "}(", axis_names(dom(k)), " → ",
-                 axis_names(codom(k)), "; ", length(k.generators), " generator",
-                 length(k.generators) == 1 ? "" : "s", ", grade=:", k.grade, ")")
+    return print(
+        io, "GradedCredalKernel{", T, "}(", axis_names(dom(k)), " → ",
+        axis_names(codom(k)), "; ", length(k.generators), " generator",
+        length(k.generators) == 1 ? "" : "s", ", grade=:", k.grade, ")"
+    )
 end
 
 function _join_credal_grades(g1::Symbol, g2::Symbol, op::AbstractString)
     if g1 === :epistemic_coupled || g2 === :epistemic_coupled
         g1 === g2 ||
-            throw(ArgumentError("`$op`: cannot combine :$g1 with :$g2; match grades or " *
-                                "promote to :strongly_independent"))
+            throw(
+            ArgumentError(
+                "`$op`: cannot combine :$g1 with :$g2; match grades or " *
+                    "promote to :strongly_independent"
+            )
+        )
         return :epistemic_coupled
     end
     return (g1 === :independent && g2 === :independent) ? :independent :
-           :strongly_independent
+        :strongly_independent
 end
 
 """
@@ -118,26 +134,38 @@ function tensor_graded(k1::GradedCredalKernel, k2::GradedCredalKernel)
     T = promote_type(eltype(k1), eltype(k2))
     gens = if grade === :epistemic_coupled
         length(k1.generators) == length(k2.generators) ||
-            throw(ArgumentError("`tensor_graded`: :epistemic_coupled kernels must have " *
-                                "the same number of generators ($(length(k1.generators)) " *
-                                "vs $(length(k2.generators)))"))
-        FiniteKernel{T}[tensor_kernel(g1, g2)
-                        for (g1, g2) in zip(k1.generators, k2.generators)]
+            throw(
+            ArgumentError(
+                "`tensor_graded`: :epistemic_coupled kernels must have " *
+                    "the same number of generators ($(length(k1.generators)) " *
+                    "vs $(length(k2.generators)))"
+            )
+        )
+        FiniteKernel{T}[
+            tensor_kernel(g1, g2)
+                for (g1, g2) in zip(k1.generators, k2.generators)
+        ]
     else
-        FiniteKernel{T}[tensor_kernel(g1, g2)
-                        for g1 in k1.generators for g2 in k2.generators]
+        FiniteKernel{T}[
+            tensor_kernel(g1, g2)
+                for g1 in k1.generators for g2 in k2.generators
+        ]
     end
     return GradedCredalKernel{T}(gens, grade)
 end
 
-function tensor_graded(k1::GradedCredalKernel, k2::GradedCredalKernel,
-                       k3::GradedCredalKernel, ks::GradedCredalKernel...)
+function tensor_graded(
+        k1::GradedCredalKernel, k2::GradedCredalKernel,
+        k3::GradedCredalKernel, ks::GradedCredalKernel...
+    )
     return tensor_graded(tensor_graded(k1, k2), k3, ks...)
 end
 
 otimes(k1::GradedCredalKernel, k2::GradedCredalKernel) = tensor_graded(k1, k2)
-function otimes(k1::GradedCredalKernel, k2::GradedCredalKernel, k3::GradedCredalKernel,
-                ks::GradedCredalKernel...)
+function otimes(
+        k1::GradedCredalKernel, k2::GradedCredalKernel, k3::GradedCredalKernel,
+        ks::GradedCredalKernel...
+    )
     return tensor_graded(k1, k2, k3, ks...)
 end
 
@@ -154,26 +182,38 @@ function compose_graded(k1::GradedCredalKernel, k2::GradedCredalKernel)
     T = promote_type(eltype(k1), eltype(k2))
     gens = if grade === :epistemic_coupled
         length(k1.generators) == length(k2.generators) ||
-            throw(ArgumentError("`compose_graded`: :epistemic_coupled kernels must have " *
-                                "the same number of generators ($(length(k1.generators)) " *
-                                "vs $(length(k2.generators)))"))
-        FiniteKernel{T}[compose_kernel(g1, g2)
-                        for (g1, g2) in zip(k1.generators, k2.generators)]
+            throw(
+            ArgumentError(
+                "`compose_graded`: :epistemic_coupled kernels must have " *
+                    "the same number of generators ($(length(k1.generators)) " *
+                    "vs $(length(k2.generators)))"
+            )
+        )
+        FiniteKernel{T}[
+            compose_kernel(g1, g2)
+                for (g1, g2) in zip(k1.generators, k2.generators)
+        ]
     else
-        FiniteKernel{T}[compose_kernel(g1, g2)
-                        for g1 in k1.generators for g2 in k2.generators]
+        FiniteKernel{T}[
+            compose_kernel(g1, g2)
+                for g1 in k1.generators for g2 in k2.generators
+        ]
     end
     return GradedCredalKernel{T}(gens, grade)
 end
 
-function compose_graded(k1::GradedCredalKernel, k2::GradedCredalKernel,
-                        k3::GradedCredalKernel, ks::GradedCredalKernel...)
+function compose_graded(
+        k1::GradedCredalKernel, k2::GradedCredalKernel,
+        k3::GradedCredalKernel, ks::GradedCredalKernel...
+    )
     return compose_graded(compose_graded(k1, k2), k3, ks...)
 end
 
 compose(k1::GradedCredalKernel, k2::GradedCredalKernel) = compose_graded(k1, k2)
-function compose(k1::GradedCredalKernel, k2::GradedCredalKernel, k3::GradedCredalKernel,
-                 ks::GradedCredalKernel...)
+function compose(
+        k1::GradedCredalKernel, k2::GradedCredalKernel, k3::GradedCredalKernel,
+        ks::GradedCredalKernel...
+    )
     return compose_graded(k1, k2, k3, ks...)
 end
 

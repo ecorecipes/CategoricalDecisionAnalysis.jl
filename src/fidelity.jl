@@ -33,8 +33,10 @@ function jensen_shannon_distance(p::AbstractVector{<:Real}, q::AbstractVector{<:
     length(p) == length(q) ||
         throw(ArgumentError("the vectors have lengths $(length(p)) and $(length(q))"))
     function kl(a, m)
-        return sum(iszero(x) ? 0.0 : Float64(x) * log(Float64(x) / y)
-                   for (x, y) in zip(a, m))
+        return sum(
+            iszero(x) ? 0.0 : Float64(x) * log(Float64(x) / y)
+                for (x, y) in zip(a, m)
+        )
     end
     m = (Float64.(p) .+ Float64.(q)) ./ 2
     return sqrt(max(0.0, (kl(p, m) + kl(q, m)) / 2))
@@ -69,15 +71,19 @@ a metric (not symmetric, no triangle inequality, infinite when supports differ) 
 bounds total variation only through a square root (Pinsker), so a sum of
 Kullback-Leibler errors does not give the linear loss bound `2 B Σ ε`.
 """
-function kernel_distance(K, K′; divergence::Symbol=:total_variation)
+function kernel_distance(K, K′; divergence::Symbol = :total_variation)
     A, B = _kernel_columns(K), _kernel_columns(K′)
     size(A) == size(B) ||
         throw(ArgumentError("the kernels have shapes $(size(A)) and $(size(B))"))
     d = divergence === :total_variation ? total_variation :
         divergence === :jensen_shannon ? jensen_shannon_distance :
-        throw(ArgumentError("`divergence` must be :total_variation or :jensen_shannon " *
-                            "(Kullback-Leibler is not a metric and gives no linear " *
-                            "loss bound; it is not offered); got :$divergence"))
+        throw(
+            ArgumentError(
+                "`divergence` must be :total_variation or :jensen_shannon " *
+                "(Kullback-Leibler is not a metric and gives no linear " *
+                "loss bound; it is not offered); got :$divergence"
+            )
+        )
     return maximum(d(A[:, x], B[:, x]) for x in axes(A, 2))
 end
 
@@ -95,8 +101,10 @@ function utility_range(p::DecisionPipeline)
     wires = unique(reduce(vcat, [s.ins for s in utilities]))
     axes = FiniteAxis[_axis(p, w) for w in wires]
     position = Dict(w => i for (i, w) in enumerate(wires))
-    totals = [sum(s.table[(ci[position[w]] for w in s.ins)...] for s in utilities)
-              for ci in CartesianIndices(Tuple(length(a) for a in axes))]
+    totals = [
+        sum(s.table[(ci[position[w]] for w in s.ins)...] for s in utilities)
+            for ci in CartesianIndices(Tuple(length(a) for a in axes))
+    ]
     lo, hi = extrema(totals)
     return hi - lo
 end
@@ -110,7 +118,7 @@ utility depends on: every box upstream of a utility box
 because replacing such a box changes no expected utility.
 """
 function total_error(p::DecisionPipeline)
-    return sum((b.error for b in box_provenance(p)); init=0)
+    return sum((b.error for b in box_provenance(p)); init = 0)
 end
 
 """
@@ -185,13 +193,13 @@ Properties:
   tightening [`fidelity_bound`](@ref)`(p) = 2 (Σ B_u)(Σ ε_b)`.
 - Preserves exact integer and rational arithmetic.
 """
-function dag_fidelity_bound(p::DecisionPipeline; utility_range=nothing)
+function dag_fidelity_bound(p::DecisionPipeline; utility_range = nothing)
     utilities = [s for s in _specs(p) if s.kind === :utility]
     isempty(utilities) && return 0
     total = 0
     for u in utilities
         B_u = _utility_box_range(u, utility_range)
-        err_u = sum((b.error for b in box_provenance(p, u.name)); init=0)
+        err_u = sum((b.error for b in box_provenance(p, u.name)); init = 0)
         total = total + decision_loss_bound(B_u, err_u)
     end
     return total

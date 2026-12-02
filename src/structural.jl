@@ -15,21 +15,29 @@ it.
 """
 function with_observation(p::DecisionPipeline, box, wires...)
     extra = Symbol[_wire_name(w) for w in wires]
-    return _replace_spec(p, Symbol(box),
-                         function (s)
-                             s.kind === :policy ||
-                                 throw(PipelineStructureError("box `$(s.name)` is a " *
-                                                              "$(s.kind) box, not a " *
-                                                              "policy box"))
-                             return _BoxSpec(s.name, s.kind, unique(vcat(s.ins, extra)),
-                                             s.out,
-                                             nothing, s.error)
-                         end)
+    return _replace_spec(
+        p, Symbol(box),
+        function (s)
+            s.kind === :policy ||
+                throw(
+                PipelineStructureError(
+                    "box `$(s.name)` is a " *
+                        "$(s.kind) box, not a " *
+                        "policy box"
+                )
+            )
+            return _BoxSpec(
+                s.name, s.kind, unique(vcat(s.ins, extra)),
+                s.out,
+                nothing, s.error
+            )
+        end
+    )
 end
 
 # d-separation of the node sets `xs` and `ys` given `zs` in the graph with the given
 # parent lists, by the moralised ancestral graph.
-function _d_separated(parents::Dict{Symbol,Vector{Symbol}}, xs, ys, zs)
+function _d_separated(parents::Dict{Symbol, Vector{Symbol}}, xs, ys, zs)
     relevant = Set{Symbol}()
     stack = collect(Symbol, union(xs, ys, zs))
     while !isempty(stack)
@@ -78,15 +86,19 @@ still make the value zero. The test suite checks the guarantee on random tables 
 computing the value with [`with_observation`](@ref). `box` names the policy box when
 the pipeline has several open ones.
 """
-function observation_can_matter(p::DecisionPipeline, wire; box=nothing)
+function observation_can_matter(p::DecisionPipeline, wire; box = nothing)
     w = _wire_name(wire)
     _wire_index(p, w)
     open = _open_policies(p)
     policy = if box === nothing
         length(open) == 1 ||
-            throw(PipelineStructureError("`observation_can_matter` needs one open policy " *
-                                         "box, or `box` to name one; the pipeline has " *
-                                         "$(length(open))"))
+            throw(
+            PipelineStructureError(
+                "`observation_can_matter` needs one open policy " *
+                    "box, or `box` to name one; the pipeline has " *
+                    "$(length(open))"
+            )
+        )
         only(open)
     else
         _spec(p, Symbol(box))
@@ -95,18 +107,19 @@ function observation_can_matter(p::DecisionPipeline, wire; box=nothing)
         throw(PipelineStructureError("box `$(policy.name)` is not a policy box"))
     w in policy.ins && return false
     specs = _specs(p)
-    parents = Dict{Symbol,Vector{Symbol}}()
+    parents = Dict{Symbol, Vector{Symbol}}()
     for s in specs
-        node = s.kind === :utility ? Symbol("utility:", s.name) : s.out
+        node = s.kind === :utility ? Symbol("utility:", s.name) : _box_out(s)
         parents[node] = copy(s.ins)
     end
     # descendants of the action
-    children = Dict{Symbol,Vector{Symbol}}()
+    children = Dict{Symbol, Vector{Symbol}}()
     for (n, ps) in parents, q in ps
         push!(get!(children, q, Symbol[]), n)
     end
+    policy_out = _box_out(policy)
     downstream = Set{Symbol}()
-    stack = [policy.out]
+    stack = Symbol[policy_out]
     while !isempty(stack)
         n = pop!(stack)
         n in downstream && continue
@@ -114,9 +127,11 @@ function observation_can_matter(p::DecisionPipeline, wire; box=nothing)
         append!(stack, get(children, n, Symbol[]))
     end
     w in downstream && return false
-    utilities = [Symbol("utility:", s.name)
-                 for s in specs
-                 if s.kind === :utility && Symbol("utility:", s.name) in downstream]
+    utilities = [
+        Symbol("utility:", s.name)
+            for s in specs
+            if s.kind === :utility && Symbol("utility:", s.name) in downstream
+    ]
     isempty(utilities) && return false
-    return !_d_separated(parents, [w], utilities, vcat(policy.ins, [policy.out]))
+    return !_d_separated(parents, [w], utilities, vcat(policy.ins, [policy_out]))
 end

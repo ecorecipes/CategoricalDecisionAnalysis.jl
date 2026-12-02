@@ -14,21 +14,35 @@ Construction validates that `acset_map` maps `source.graph` into `target.graph` 
 [`compose_morphisms`](@ref) (or `compose`), and check fidelity/error monotonicity with
 [`preserves_fidelity`](@ref).
 """
-struct PipelineMorphism{M<:ACSetTransformation}
+struct PipelineMorphism{M <: ACSetTransformation}
     source::DecisionPipeline
     target::DecisionPipeline
     acset_map::M
-    function PipelineMorphism(source::DecisionPipeline, target::DecisionPipeline,
-                              acset_map::M) where {M<:ACSetTransformation}
+    function PipelineMorphism(
+            source::DecisionPipeline, target::DecisionPipeline,
+            acset_map::M
+        ) where {M <: ACSetTransformation}
         dom(acset_map) == source.graph ||
-            throw(PipelineStructureError("`PipelineMorphism`: acset_map domain does not " *
-                                         "match source pipeline graph"))
+            throw(
+            PipelineStructureError(
+                "`PipelineMorphism`: acset_map domain does not " *
+                    "match source pipeline graph"
+            )
+        )
         codom(acset_map) == target.graph ||
-            throw(PipelineStructureError("`PipelineMorphism`: acset_map codomain does not " *
-                                         "match target pipeline graph"))
+            throw(
+            PipelineStructureError(
+                "`PipelineMorphism`: acset_map codomain does not " *
+                    "match target pipeline graph"
+            )
+        )
         is_natural(acset_map) ||
-            throw(PipelineStructureError("`PipelineMorphism`: acset_map is not a natural " *
-                                         "transformation of SchDecisionPipeline"))
+            throw(
+            PipelineStructureError(
+                "`PipelineMorphism`: acset_map is not a natural " *
+                    "transformation of SchDecisionPipeline"
+            )
+        )
         return new{M}(source, target, acset_map)
     end
 end
@@ -38,34 +52,42 @@ codom(m::PipelineMorphism) = m.target
 
 function Base.:(==)(a::PipelineMorphism, b::PipelineMorphism)
     return a.source == b.source && a.target == b.target &&
-           a.acset_map[:Wire] == b.acset_map[:Wire] &&
-           a.acset_map[:Box] == b.acset_map[:Box] &&
-           a.acset_map[:InPort] == b.acset_map[:InPort] &&
-           a.acset_map[:OutPort] == b.acset_map[:OutPort]
+        a.acset_map[:Wire] == b.acset_map[:Wire] &&
+        a.acset_map[:Box] == b.acset_map[:Box] &&
+        a.acset_map[:InPort] == b.acset_map[:InPort] &&
+        a.acset_map[:OutPort] == b.acset_map[:OutPort]
 end
 
 function Base.show(io::IO, m::PipelineMorphism)
-    return print(io, "PipelineMorphism(", nparts(m.source.graph, :Box), " boxes → ",
-                 nparts(m.target.graph, :Box), " boxes, ", nparts(m.source.graph, :Wire),
-                 " wires → ", nparts(m.target.graph, :Wire), " wires)")
+    return print(
+        io, "PipelineMorphism(", nparts(m.source.graph, :Box), " boxes → ",
+        nparts(m.target.graph, :Box), " boxes, ", nparts(m.source.graph, :Wire),
+        " wires → ", nparts(m.target.graph, :Wire), " wires)"
+    )
 end
 
 function _normalize_name_map(mapping)
-    mapping === nothing && return Dict{Symbol,Symbol}()
+    mapping === nothing && return Dict{Symbol, Symbol}()
     mapping isa AbstractDict &&
-        return Dict{Symbol,Symbol}(Symbol(k) => Symbol(v) for (k, v) in pairs(mapping))
+        return Dict{Symbol, Symbol}(Symbol(k) => Symbol(v) for (k, v) in pairs(mapping))
     mapping isa NamedTuple &&
-        return Dict{Symbol,Symbol}(Symbol(k) => Symbol(v) for (k, v) in pairs(mapping))
-    return Dict{Symbol,Symbol}(Symbol(first(p)) => Symbol(last(p)) for p in mapping)
+        return Dict{Symbol, Symbol}(Symbol(k) => Symbol(v) for (k, v) in pairs(mapping))
+    return Dict{Symbol, Symbol}(Symbol(first(p)) => Symbol(last(p)) for p in mapping)
 end
 
-function _resolve_part_map(src_names::AbstractVector{Symbol},
-                           tgt_names::AbstractVector{Symbol},
-                           mapping, kind::AbstractString)
+function _resolve_part_map(
+        src_names::AbstractVector{Symbol},
+        tgt_names::AbstractVector{Symbol},
+        mapping, kind::AbstractString
+    )
     if mapping isa AbstractVector{<:Integer}
         length(mapping) == length(src_names) ||
-            throw(PipelineStructureError("`$kind` index map has length $(length(mapping)) " *
-                                         "for $(length(src_names)) source parts"))
+            throw(
+            PipelineStructureError(
+                "`$kind` index map has length $(length(mapping)) " *
+                    "for $(length(src_names)) source parts"
+            )
+        )
         n_tgt = length(tgt_names)
         all(i -> 1 <= i <= n_tgt, mapping) ||
             throw(PipelineStructureError("`$kind` index map contains out-of-range index"))
@@ -77,20 +99,30 @@ function _resolve_part_map(src_names::AbstractVector{Symbol},
         tname = get(dict, sname, sname)
         idx = get(tgt_idx, tname, 0)
         idx == 0 &&
-            throw(PipelineStructureError("`pipeline_morphism`: source $kind `$sname` maps " *
-                                         "to `$tname`, which is not in the target pipeline"))
+            throw(
+            PipelineStructureError(
+                "`pipeline_morphism`: source $kind `$sname` maps " *
+                    "to `$tname`, which is not in the target pipeline"
+            )
+        )
         return idx
     end
 end
 
-function _build_attr_function(pairs_list::Vector{Pair{T,T}}, ::Type{T},
-                              what::AbstractString) where {T}
-    dict = Dict{T,T}()
+function _build_attr_function(
+        pairs_list::Vector{Pair{T, T}}, ::Type{T},
+        what::AbstractString
+    ) where {T}
+    dict = Dict{T, T}()
     needs_map = false
     for (k, v) in pairs_list
         if haskey(dict, k) && dict[k] != v
-            throw(PipelineStructureError("`pipeline_morphism`: inconsistent $what attribute " *
-                                         "mapping for `$k`: `$(dict[k])` vs `$v`"))
+            throw(
+                PipelineStructureError(
+                    "`pipeline_morphism`: inconsistent $what attribute " *
+                        "mapping for `$k`: `$(dict[k])` vs `$v`"
+                )
+            )
         end
         dict[k] = v
         k != v && (needs_map = true)
@@ -114,13 +146,17 @@ named tuples, vectors of `:src => :tgt` pairs, or integer part-index vectors; `I
 and `Labels` are attached automatically when boxes or wires are renamed or coarsened, and
 `is_natural` on `SchDecisionPipeline` is verified.
 """
-function pipeline_morphism(source::DecisionPipeline, target::DecisionPipeline,
-                           acset_map::ACSetTransformation)
+function pipeline_morphism(
+        source::DecisionPipeline, target::DecisionPipeline,
+        acset_map::ACSetTransformation
+    )
     return PipelineMorphism(source, target, acset_map)
 end
 
-function pipeline_morphism(source::DecisionPipeline, target::DecisionPipeline;
-                           box_map=nothing, wire_map=nothing)
+function pipeline_morphism(
+        source::DecisionPipeline, target::DecisionPipeline;
+        box_map = nothing, wire_map = nothing
+    )
     gs, gt = source.graph, target.graph
     src_wires = Symbol[subpart(gs, w, :wire_name) for w in parts(gs, :Wire)]
     tgt_wires = Symbol[subpart(gt, w, :wire_name) for w in parts(gt, :Wire)]
@@ -131,72 +167,92 @@ function pipeline_morphism(source::DecisionPipeline, target::DecisionPipeline;
     bmap = _resolve_part_map(src_boxes, tgt_boxes, box_map, "box")
 
     # Map InPort and OutPort by matching (box, wire) incidence in target.graph.
-    tgt_in = Dict{Tuple{Int,Int},Vector{Int}}()
+    tgt_in = Dict{Tuple{Int, Int}, Vector{Int}}()
     for p in parts(gt, :InPort)
         key = (subpart(gt, p, :in_box), subpart(gt, p, :in_wire))
         push!(get!(tgt_in, key, Int[]), p)
     end
-    in_used = Dict{Tuple{Int,Int},Int}()
+    in_used = Dict{Tuple{Int, Int}, Int}()
     inmap = Int[]
     for p in parts(gs, :InPort)
         tb = bmap[subpart(gs, p, :in_box)]
         tw = wmap[subpart(gs, p, :in_wire)]
         cands = get(tgt_in, (tb, tw), Int[])
         isempty(cands) &&
-            throw(PipelineStructureError("`pipeline_morphism`: target box " *
-                                         "`$(tgt_boxes[tb])` has no input port on wire " *
-                                         "`$(tgt_wires[tw])`"))
+            throw(
+            PipelineStructureError(
+                "`pipeline_morphism`: target box " *
+                    "`$(tgt_boxes[tb])` has no input port on wire " *
+                    "`$(tgt_wires[tw])`"
+            )
+        )
         k = get(in_used, (tb, tw), 0) + 1
         in_used[(tb, tw)] = k
         push!(inmap, cands[min(k, length(cands))])
     end
 
-    tgt_out = Dict{Tuple{Int,Int},Vector{Int}}()
+    tgt_out = Dict{Tuple{Int, Int}, Vector{Int}}()
     for p in parts(gt, :OutPort)
         key = (subpart(gt, p, :out_box), subpart(gt, p, :out_wire))
         push!(get!(tgt_out, key, Int[]), p)
     end
-    out_used = Dict{Tuple{Int,Int},Int}()
+    out_used = Dict{Tuple{Int, Int}, Int}()
     outmap = Int[]
     for p in parts(gs, :OutPort)
         tb = bmap[subpart(gs, p, :out_box)]
         tw = wmap[subpart(gs, p, :out_wire)]
         cands = get(tgt_out, (tb, tw), Int[])
         isempty(cands) &&
-            throw(PipelineStructureError("`pipeline_morphism`: target box " *
-                                         "`$(tgt_boxes[tb])` has no output port on wire " *
-                                         "`$(tgt_wires[tw])`"))
+            throw(
+            PipelineStructureError(
+                "`pipeline_morphism`: target box " *
+                    "`$(tgt_boxes[tb])` has no output port on wire " *
+                    "`$(tgt_wires[tw])`"
+            )
+        )
         k = get(out_used, (tb, tw), 0) + 1
         out_used[(tb, tw)] = k
         push!(outmap, cands[min(k, length(cands))])
     end
 
     # Attribute maps (nothing -> identity when attributes already agree strictly).
-    name_pairs = Pair{Symbol,Symbol}[]
+    name_pairs = Pair{Symbol, Symbol}[]
     for w in parts(gs, :Wire)
-        push!(name_pairs,
-              subpart(gs, w, :wire_name) => subpart(gt, wmap[w], :wire_name))
+        push!(
+            name_pairs,
+            subpart(gs, w, :wire_name) => subpart(gt, wmap[w], :wire_name)
+        )
     end
     for b in parts(gs, :Box)
-        push!(name_pairs,
-              subpart(gs, b, :box_name) => subpart(gt, bmap[b], :box_name))
-        push!(name_pairs,
-              subpart(gs, b, :box_kind) => subpart(gt, bmap[b], :box_kind))
+        push!(
+            name_pairs,
+            subpart(gs, b, :box_name) => subpart(gt, bmap[b], :box_name)
+        )
+        push!(
+            name_pairs,
+            subpart(gs, b, :box_kind) => subpart(gt, bmap[b], :box_kind)
+        )
     end
-    label_pairs = Pair{Vector{Symbol},Vector{Symbol}}[subpart(gs, w, :wire_labels) => subpart(gt,
-                                                                                              wmap[w],
-                                                                                              :wire_labels)
-                                                      for w in parts(gs, :Wire)]
+    label_pairs = Pair{Vector{Symbol}, Vector{Symbol}}[
+        subpart(gs, w, :wire_labels) => subpart(
+            gt,
+            wmap[w],
+            :wire_labels
+        )
+            for w in parts(gs, :Wire)
+    ]
 
     name_fn = _build_attr_function(name_pairs, Symbol, "Name")
     label_fn = _build_attr_function(label_pairs, Vector{Symbol}, "Labels")
 
     comps = if name_fn === nothing && label_fn === nothing
-        (Wire=wmap, Box=bmap, InPort=inmap, OutPort=outmap)
+        (Wire = wmap, Box = bmap, InPort = inmap, OutPort = outmap)
     else
-        (Wire=wmap, Box=bmap, InPort=inmap, OutPort=outmap,
-         Name=name_fn === nothing ? SetFunction(SetOb(Symbol)) : name_fn,
-         Labels=label_fn === nothing ? SetFunction(SetOb(Vector{Symbol})) : label_fn)
+        (
+            Wire = wmap, Box = bmap, InPort = inmap, OutPort = outmap,
+            Name = name_fn === nothing ? SetFunction(SetOb(Symbol)) : name_fn,
+            Labels = label_fn === nothing ? SetFunction(SetOb(Vector{Symbol})) : label_fn,
+        )
     end
     f = ACSetTransformation(comps, gs, gt)
     return PipelineMorphism(source, target, f)
@@ -209,10 +265,14 @@ The identity [`PipelineMorphism`](@ref) on `p`: every wire, box, and port maps t
 """
 function id_pipeline_morphism(p::DecisionPipeline)
     g = p.graph
-    f = ACSetTransformation((Wire=collect(parts(g, :Wire)),
-                             Box=collect(parts(g, :Box)),
-                             InPort=collect(parts(g, :InPort)),
-                             OutPort=collect(parts(g, :OutPort))), g, g)
+    f = ACSetTransformation(
+        (
+            Wire = collect(parts(g, :Wire)),
+            Box = collect(parts(g, :Box)),
+            InPort = collect(parts(g, :InPort)),
+            OutPort = collect(parts(g, :OutPort)),
+        ), g, g
+    )
     return PipelineMorphism(p, p, f)
 end
 
@@ -231,8 +291,12 @@ coarse-graining morphisms.
 """
 function compose_morphisms(f::PipelineMorphism, g::PipelineMorphism)
     f.target == g.source && codom(f.acset_map) == dom(g.acset_map) ||
-        throw(PipelineStructureError("`compose_morphisms`: target of first morphism does " *
-                                     "not match source of second morphism"))
+        throw(
+        PipelineStructureError(
+            "`compose_morphisms`: target of first morphism does " *
+                "not match source of second morphism"
+        )
+    )
     fa, ga = f.acset_map, g.acset_map
     gs, gt = f.source.graph, g.target.graph
     wmap = Int[ga[:Wire](fa[:Wire](i)) for i in parts(gs, :Wire)]
@@ -243,26 +307,34 @@ function compose_morphisms(f::PipelineMorphism, g::PipelineMorphism)
     fN, gN = fa[:Name], ga[:Name]
     fL, gL = fa[:Labels], ga[:Labels]
     comps = if fN === nothing && gN === nothing && fL === nothing && gL === nothing
-        (Wire=wmap, Box=bmap, InPort=inmap, OutPort=outmap)
+        (Wire = wmap, Box = bmap, InPort = inmap, OutPort = outmap)
     else
-        compN = SetFunction(x -> _apply_attr_comp(gN, _apply_attr_comp(fN, x)),
-                            SetOb(Symbol), SetOb(Symbol))
-        compL = SetFunction(x -> _apply_attr_comp(gL, _apply_attr_comp(fL, x)),
-                            SetOb(Vector{Symbol}), SetOb(Vector{Symbol}))
-        (Wire=wmap, Box=bmap, InPort=inmap, OutPort=outmap, Name=compN, Labels=compL)
+        compN = SetFunction(
+            x -> _apply_attr_comp(gN, _apply_attr_comp(fN, x)),
+            SetOb(Symbol), SetOb(Symbol)
+        )
+        compL = SetFunction(
+            x -> _apply_attr_comp(gL, _apply_attr_comp(fL, x)),
+            SetOb(Vector{Symbol}), SetOb(Vector{Symbol})
+        )
+        (Wire = wmap, Box = bmap, InPort = inmap, OutPort = outmap, Name = compN, Labels = compL)
     end
     h = ACSetTransformation(comps, gs, gt)
     return PipelineMorphism(f.source, g.target, h)
 end
 
-function compose_morphisms(f::PipelineMorphism, g::PipelineMorphism,
-                           h::PipelineMorphism, rest::PipelineMorphism...)
+function compose_morphisms(
+        f::PipelineMorphism, g::PipelineMorphism,
+        h::PipelineMorphism, rest::PipelineMorphism...
+    )
     return compose_morphisms(compose_morphisms(f, g), h, rest...)
 end
 
 compose(f::PipelineMorphism, g::PipelineMorphism) = compose_morphisms(f, g)
-function compose(f::PipelineMorphism, g::PipelineMorphism, h::PipelineMorphism,
-                 rest::PipelineMorphism...)
+function compose(
+        f::PipelineMorphism, g::PipelineMorphism, h::PipelineMorphism,
+        rest::PipelineMorphism...
+    )
     return compose_morphisms(f, g, h, rest...)
 end
 
@@ -281,14 +353,14 @@ fidelity and error monotonicity:
 
 Reflexive on [`id_pipeline_morphism`](@ref) and closed under [`compose_morphisms`](@ref).
 """
-function preserves_fidelity(m::PipelineMorphism; atol::Real=0)
+function preserves_fidelity(m::PipelineMorphism; atol::Real = 0)
     gs, gt = m.source.graph, m.target.graph
-    fiber_errors = Dict{Int,Float64}()
+    fiber_errors = Dict{Int, Float64}()
     for b in parts(gs, :Box)
         sname = subpart(gs, b, :box_name)
         tb = m.acset_map[:Box](b)
         fiber_errors[tb] = get(fiber_errors, tb, 0.0) +
-                           Float64(get(m.source.errors, sname, 0))
+            Float64(get(m.source.errors, sname, 0))
     end
     for (tb, src_sum) in fiber_errors
         tname = subpart(gt, tb, :box_name)

@@ -15,13 +15,13 @@
     @testset "agreement with the core's bayes_invert" begin
         for _ in 1:60
             n, nz = rand(rng, 2:4), rand(rng, 2:4)
-            prior = FiniteBelief(rational_probabilities(rng, n; zeros=true))
-            L = rational_kernel(rng, nz, n; zeros=true)
+            prior = FiniteBelief(rational_probabilities(rng, n; zeros = true))
+            L = rational_kernel(rng, nz, n; zeros = true)
             if rand(rng) < 0.5      # a signal that never occurs
                 L = vcat(L, zeros(Rational{Int}, 1, n))
                 nz += 1
             end
-            e = Experiment(L; states=prior.states)
+            e = Experiment(L; states = prior.states)
             mine, core = bayesian_inverse(prior, e), bayes_invert(prior, e)
             @test mine.joint == core.joint
             @test mine.evidence == core.marginal
@@ -42,32 +42,40 @@
     end
 
     @testset "zero-probability evidence" begin
-        inv = bayesian_inverse([3 // 5, 2 // 5], [4//5 1//5; 1//5 4//5; 0 0])
+        inv = bayesian_inverse([3 // 5, 2 // 5], [4 // 5 1 // 5; 1 // 5 4 // 5; 0 0])
         @test inv.evidence == [14 // 25, 11 // 25, 0]
-        @test inv.inverse == [6//7 3//11 0; 1//7 8//11 0]
+        @test inv.inverse == [6 // 7 3 // 11 0; 1 // 7 8 // 11 0]
         @test posterior(inv, 3) === nothing
         @test occursin("1 of probability zero", sprint(show, inv))
         # a state of prior probability zero is no difficulty either
-        inv0 = bayesian_inverse([1, 0], [1//2 1; 1//2 0])
+        inv0 = bayesian_inverse([1, 0], [1 // 2 1; 1 // 2 0])
         @test inv0.inverse == [1 1; 0 0]
-        labelled = bayesian_inverse(FiniteBelief([:lo, :hi], [1 // 2, 1 // 2]),
-                                    Experiment([1 0; 0 1]; signals=[:neg, :pos]))
+        labelled = bayesian_inverse(
+            FiniteBelief([:lo, :hi], [1 // 2, 1 // 2]),
+            Experiment([1 0; 0 1]; signals = [:neg, :pos])
+        )
         @test posterior(labelled, :pos) == [0, 1]
         @test_throws ArgumentError posterior(labelled, :maybe)
         @test_throws ArgumentError bayesian_inverse([1 // 2, 1 // 2], [1 0 0; 0 1 1])
         @test_throws ArgumentError bayesian_inverse([3 // 2, -1 // 2], [1 0; 0 1])
-        @test_throws LabelMismatchError bayesian_inverse(FiniteBelief([:a, :b],
-                                                                      [1 // 2, 1 // 2]),
-                                                         Experiment([1 0; 0 1];
-                                                                    states=[:x, :y]))
+        @test_throws LabelMismatchError bayesian_inverse(
+            FiniteBelief(
+                [:a, :b],
+                [1 // 2, 1 // 2]
+            ),
+            Experiment(
+                [1 0; 0 1];
+                states = [:x, :y]
+            )
+        )
     end
 
     @testset "inversion of a composite = composite of inversions, at every evidence" begin
         for _ in 1:80
             n, ny, nz = rand(rng, 2:4), rand(rng, 2:4), rand(rng, 2:4)
-            p = rational_probabilities(rng, n; zeros=true)
-            f = rational_kernel(rng, ny, n; zeros=true)
-            g = rational_kernel(rng, nz, ny; zeros=true)
+            p = rational_probabilities(rng, n; zeros = true)
+            f = rational_kernel(rng, ny, n; zeros = true)
+            g = rational_kernel(rng, nz, ny; zeros = true)
             first_ = bayesian_inverse(p, f)
             second = bayesian_inverse(first_.evidence, g)      # against the pushed prior
             whole = bayesian_inverse(p, g * f)
@@ -91,11 +99,17 @@
         k = random_kernel(rng, X, Y)
         inv = bayesian_inverse(prior, k)
         @test inv.evidence ≈ kernel_matrix(k) * [0.2, 0.3, 0.5]
-        @test all(≈(1), sum(inv.inverse; dims=1))
-        @test_throws FiniteKernels.SpaceMismatchError bayesian_inverse(FiniteKernels.state(Y,
-                                                                                           [0.5,
-                                                                                            0.5]),
-                                                                       k)
+        @test all(≈(1), sum(inv.inverse; dims = 1))
+        @test_throws FiniteKernels.SpaceMismatchError bayesian_inverse(
+            FiniteKernels.state(
+                Y,
+                [
+                    0.5,
+                    0.5,
+                ]
+            ),
+            k
+        )
         @test_throws ArgumentError bayesian_inverse(k, k)
     end
 end

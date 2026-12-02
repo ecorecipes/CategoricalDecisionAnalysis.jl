@@ -25,9 +25,11 @@ A transition matrix maps a variable to itself at the next step, and the wires of
 pipeline are named, so the two ends need different names (`:state_t`,
 `:state_next`) even when their labels are the same.
 """
-function finite_kernel(P::AbstractMatrix{<:Real}, input, output=input;
-                       orientation::Symbol=:columns,
-                       atol::Real=_exact(eltype(P)) ? 0 : FiniteKernels.DEFAULT_ATOL)
+function finite_kernel(
+        P::AbstractMatrix{<:Real}, input, output = input;
+        orientation::Symbol = :columns,
+        atol::Real = _exact(eltype(P)) ? 0 : FiniteKernels.DEFAULT_ATOL
+    )
     orientation in (:columns, :rows) ||
         throw(ArgumentError("`orientation` must be :columns or :rows, got :$orientation"))
     X, Y = FiniteSpace(_axis_of(input)), FiniteSpace(_axis_of(output))
@@ -35,18 +37,22 @@ function finite_kernel(P::AbstractMatrix{<:Real}, input, output=input;
     return FiniteKernel(X, Y, K; atol)
 end
 
-function finite_kernel(m::ResilienceCore.MarkovKernel, input, output; atol::Real=1e-8)
-    return finite_kernel(m.P, input, output; orientation=:rows, atol)
+function finite_kernel(m::ResilienceCore.MarkovKernel, input, output; atol::Real = 1.0e-8)
+    return finite_kernel(m.P, input, output; orientation = :rows, atol)
 end
 
-function finite_kernel(b::FiniteBelief; name::Symbol=:state,
-                       atol::Real=_default_atol(eltype(b.probabilities)))
+function finite_kernel(
+        b::FiniteBelief; name::Symbol = :state,
+        atol::Real = _default_atol(eltype(b.probabilities))
+    )
     return FiniteKernel(b; name, atol)
 end
 
-function finite_kernel(e::Experiment; state_name::Symbol=:state,
-                       signal_name::Symbol=:signal,
-                       atol::Real=_default_atol(eltype(e.likelihood)))
+function finite_kernel(
+        e::Experiment; state_name::Symbol = :state,
+        signal_name::Symbol = :signal,
+        atol::Real = _default_atol(eltype(e.likelihood))
+    )
     return FiniteKernel(e; state_name, signal_name, atol)
 end
 
@@ -71,17 +77,27 @@ wire so `evsi(p)` and `observation_experiment(p)` extract the exact channel; pas
 `observe = false` to leave the policy blind to the channel wire (for example to query
 `observation_can_matter(p, signal_wire)`). Preserves exact `Rational` entries.
 """
-function observation_pipeline(prior::AbstractBelief, channel::FiniteKernel,
-                              payoff::PayoffTable; observe::Bool=true,
-                              name::Symbol=:observation_pipeline)
+function observation_pipeline(
+        prior::AbstractBelief, channel::FiniteKernel,
+        payoff::PayoffTable; observe::Bool = true,
+        name::Symbol = :observation_pipeline
+    )
     dom_axes = factors(channel.dom)
     codom_axes = factors(channel.codom)
     isempty(dom_axes) &&
-        throw(ArgumentError("`observation_pipeline` requires a conditional channel with " *
-                            "non-empty domain (state space)"))
+        throw(
+        ArgumentError(
+            "`observation_pipeline` requires a conditional channel with " *
+                "non-empty domain (state space)"
+        )
+    )
     isempty(codom_axes) &&
-        throw(ArgumentError("`observation_pipeline` requires a channel with non-empty " *
-                            "codomain (observation space)"))
+        throw(
+        ArgumentError(
+            "`observation_pipeline` requires a channel with non-empty " *
+                "codomain (observation space)"
+        )
+    )
     st_labels = length(dom_axes) == 1 ? copy(dom_axes[1].labels) : _joint_labels(dom_axes)
     st_labels == payoff.states ||
         throw(WireMismatchError(:observation_pipeline, :state, payoff.states, st_labels))
@@ -89,7 +105,7 @@ function observation_pipeline(prior::AbstractBelief, channel::FiniteKernel,
     st_wire = FiniteAxis(st_name, st_labels)
 
     sig_labels = length(codom_axes) == 1 ? copy(codom_axes[1].labels) :
-                 _joint_labels(codom_axes)
+        _joint_labels(codom_axes)
     raw_sig_name = length(codom_axes) == 1 ? codom_axes[1].name : :signal
     sig_name = raw_sig_name === st_name ? Symbol(raw_sig_name, :_obs) : raw_sig_name
     sig_wire = FiniteAxis(sig_name, sig_labels)
@@ -97,20 +113,28 @@ function observation_pipeline(prior::AbstractBelief, channel::FiniteKernel,
     act_name = (:action === st_name || :action === sig_name) ? :decision_action : :action
     act_wire = FiniteAxis(act_name, copy(payoff.actions))
 
-    parts = DecisionPipeline[belief_box(:prior, st_wire, prior),
-                             channel_box(:observe, st_wire, sig_wire,
-                                         kernel_matrix(channel)),
-                             policy_box(:decide, observe ? sig_wire : (), act_wire),
-                             utility_box(:payoff, (act_wire, st_wire), payoff.Q)]
+    parts = DecisionPipeline[
+        belief_box(:prior, st_wire, prior),
+        channel_box(
+            :observe, st_wire, sig_wire,
+            kernel_matrix(channel)
+        ),
+        policy_box(:decide, observe ? sig_wire : (), act_wire),
+        utility_box(:payoff, (act_wire, st_wire), payoff.Q),
+    ]
     box_names = Symbol[s.name for part in parts for s in _specs(part)]
     ev = PipelineEvent(:build, name, box_names)
-    return _glue(parts, nothing, Symbol[]; history=PipelineEvent[ev])
+    return _glue(parts, nothing, Symbol[]; history = PipelineEvent[ev])
 end
 
-function observation_pipeline(prior::AbstractVector{<:Real}, channel::FiniteKernel,
-                              payoff::PayoffTable; kwargs...)
-    return observation_pipeline(FiniteBelief(payoff.states, prior), channel, payoff;
-                                kwargs...)
+function observation_pipeline(
+        prior::AbstractVector{<:Real}, channel::FiniteKernel,
+        payoff::PayoffTable; kwargs...
+    )
+    return observation_pipeline(
+        FiniteBelief(payoff.states, prior), channel, payoff;
+        kwargs...
+    )
 end
 
 function _rollout_transition_3d(tr, states::Vector{Symbol}, actions::Vector{Symbol})
@@ -123,25 +147,27 @@ function _rollout_transition_3d(tr, states::Vector{Symbol}, actions::Vector{Symb
         end
         return T
     end
-    if tr isa AbstractArray{<:Real,3}
+    if tr isa AbstractArray{<:Real, 3}
         size(tr) == (nS, nA, nS) ||
             throw(ArgumentError("3D transition array has size $(size(tr)); expected ($nS, $nA, $nS)"))
         return tr
     end
-    if tr isa Union{FiniteKernel,ResilienceCore.MarkovKernel,AbstractMatrix{<:Real}}
+    if tr isa Union{FiniteKernel, ResilienceCore.MarkovKernel, AbstractMatrix{<:Real}}
         M = _as_transition_matrix(tr, states)
         size(M) == (nS, nS) ||
             throw(ArgumentError("transition matrix has size $(size(M)); expected ($nS, $nS)"))
-        T = Array{eltype(M),3}(undef, nS, nA, nS)
+        T = Array{eltype(M), 3}(undef, nS, nA, nS)
         for a in 1:nA
             T[:, a, :] .= M
         end
         return T
     end
     pairs_list = tr isa NamedTuple ? collect(pairs(tr)) :
-                 tr isa AbstractDict ? collect(pairs(tr)) : collect(tr)
-    by_act = Dict(Symbol(first(kv)) => _as_transition_matrix(last(kv), states)
-                  for kv in pairs_list)
+        tr isa AbstractDict ? collect(pairs(tr)) : collect(tr)
+    by_act = Dict(
+        Symbol(first(kv)) => _as_transition_matrix(last(kv), states)
+            for kv in pairs_list
+    )
     mats = map(actions) do a
         haskey(by_act, a) ||
             throw(ArgumentError("transitions missing action `:$a` (have $(collect(keys(by_act))))"))
@@ -151,7 +177,7 @@ function _rollout_transition_3d(tr, states::Vector{Symbol}, actions::Vector{Symb
         return M
     end
     E = mapreduce(eltype, promote_type, mats)
-    T = Array{E,3}(undef, nS, nA, nS)
+    T = Array{E, 3}(undef, nS, nA, nS)
     for (ai, M) in enumerate(mats)
         T[:, ai, :] .= M
     end
@@ -167,7 +193,7 @@ function _rollout_payoff_objectives(payoff, horizon::Integer)
         return [(:util, collect(payoff))]
     end
     pairs_list = payoff isa NamedTuple ? collect(pairs(payoff)) :
-                 payoff isa AbstractDict ? collect(pairs(payoff)) : collect(payoff)
+        payoff isa AbstractDict ? collect(pairs(payoff)) : collect(payoff)
     isempty(pairs_list) &&
         throw(ArgumentError("payoff must specify at least one objective"))
     return map(pairs_list) do kv
@@ -198,11 +224,15 @@ function _obs_channel_table(obs, states::Vector{Symbol})
         st_labels == states ||
             throw(WireMismatchError(:rollout_decision_pipeline, :state, states, st_labels))
         sigs = length(codom_axes) == 1 ? copy(codom_axes[1].labels) :
-               _joint_labels(codom_axes)
+            _joint_labels(codom_axes)
         return kernel_matrix(obs), sigs
     end
-    throw(ArgumentError("observation must be `nothing`, an `Experiment`, or a `FiniteKernel`, " *
-                        "got $(typeof(obs))"))
+    throw(
+        ArgumentError(
+            "observation must be `nothing`, an `Experiment`, or a `FiniteKernel`, " *
+                "got $(typeof(obs))"
+        )
+    )
 end
 
 """
@@ -228,10 +258,12 @@ value-of-information analysis.
   stages `t > start_stage` (and at `start_stage` when `prior === nothing`) for Markov
   feedback policies, and `()` at `start_stage` when `prior !== nothing`.
 """
-function rollout_decision_pipeline(prior, transitions, payoff; horizon::Integer=2,
-                                   observations=nothing, discount::Real=1,
-                                   start_stage::Integer=1, outputs=Symbol[],
-                                   name::Symbol=:rollout_pipeline)
+function rollout_decision_pipeline(
+        prior, transitions, payoff; horizon::Integer = 2,
+        observations = nothing, discount::Real = 1,
+        start_stage::Integer = 1, outputs = Symbol[],
+        name::Symbol = :rollout_pipeline
+    )
     horizon >= 1 || throw(ArgumentError("horizon must be at least 1, got $horizon"))
     start_stage >= 1 ||
         throw(ArgumentError("start_stage must be at least 1, got $start_stage"))
@@ -245,8 +277,12 @@ function rollout_decision_pipeline(prior, transitions, payoff; horizon::Integer=
     actions = copy(ref_tbl.actions)
     for (oname, tbls) in objs, tbl in tbls
         (tbl.states == states && tbl.actions == actions) ||
-            throw(ArgumentError("all payoff tables in `rollout_decision_pipeline` must " *
-                                "share the same actions and states (mismatch in `:$oname`)"))
+            throw(
+            ArgumentError(
+                "all payoff tables in `rollout_decision_pipeline` must " *
+                    "share the same actions and states (mismatch in `:$oname`)"
+            )
+        )
     end
 
     expose_next = Symbol(:state_, t0 + H) in out_syms
@@ -254,10 +290,14 @@ function rollout_decision_pipeline(prior, transitions, payoff; horizon::Integer=
     trans_sched = if n_trans == 0
         Any[]
     elseif transitions isa AbstractVector && !isempty(transitions) &&
-           !(first(transitions) isa Pair)
+            !(first(transitions) isa Pair)
         length(transitions) == n_trans ||
-            throw(ArgumentError("time-varying transitions has length $(length(transitions)); " *
-                                "expected $n_trans"))
+            throw(
+            ArgumentError(
+                "time-varying transitions has length $(length(transitions)); " *
+                    "expected $n_trans"
+            )
+        )
         [_rollout_transition_3d(tr, states, actions) for tr in transitions]
     else
         T3 = _rollout_transition_3d(transitions, states, actions)
@@ -268,8 +308,12 @@ function rollout_decision_pipeline(prior, transitions, payoff; horizon::Integer=
         fill(nothing, H)
     elseif observations isa AbstractVector && !isempty(observations)
         length(observations) == H ||
-            throw(ArgumentError("time-varying observations has length $(length(observations)); " *
-                                "expected $H"))
+            throw(
+            ArgumentError(
+                "time-varying observations has length $(length(observations)); " *
+                    "expected $H"
+            )
+        )
         collect(observations)
     else
         fill(observations, H)
@@ -303,15 +347,19 @@ function rollout_decision_pipeline(prior, transitions, payoff; horizon::Integer=
             push!(parts, utility_box(Symbol(oname, :_, s), (aw, sw), Q_k))
         end
         if k <= n_trans
-            push!(parts,
-                  consequence_box(Symbol(:trans_, s), (aw, sw), st_w(s + 1),
-                                  trans_sched[k]))
+            push!(
+                parts,
+                consequence_box(
+                    Symbol(:trans_, s), (aw, sw), st_w(s + 1),
+                    trans_sched[k]
+                )
+            )
         end
     end
 
     box_names = Symbol[s.name for part in parts for s in _specs(part)]
     ev = PipelineEvent(:build, name, box_names)
-    return _glue(parts, nothing, out_syms; history=PipelineEvent[ev])
+    return _glue(parts, nothing, out_syms; history = PipelineEvent[ev])
 end
 
 # Track-3/4 categorical bridges: adaptive management, value of waiting, scenario design
@@ -328,16 +376,16 @@ _as_transition_matrix(T::AbstractMatrix{<:Real}, states) = T
 function _convert_transitions(transitions, states)
     transitions === nothing && return nothing
     if transitions isa
-       Union{FiniteKernel,ResilienceCore.MarkovKernel,AbstractMatrix{<:Real}}
+            Union{FiniteKernel, ResilienceCore.MarkovKernel, AbstractMatrix{<:Real}}
         return _as_transition_matrix(transitions, states)
     end
     if transitions isa AbstractVector && !isempty(transitions) &&
-       !(first(transitions) isa Pair)
+            !(first(transitions) isa Pair)
         return [_convert_transitions(t, states) for t in transitions]
     end
     pairs_list = transitions isa NamedTuple ? collect(pairs(transitions)) :
-                 transitions isa AbstractDict ? collect(pairs(transitions)) :
-                 collect(transitions)
+        transitions isa AbstractDict ? collect(pairs(transitions)) :
+        collect(transitions)
     return [Symbol(first(p)) => _as_transition_matrix(last(p), states) for p in pairs_list]
 end
 
@@ -349,7 +397,7 @@ function _build_transition_kernels(mat_transitions, states)
         return finite_kernel(mat_transitions, in_wire, out_wire)
     end
     if mat_transitions isa AbstractVector && !isempty(mat_transitions) &&
-       !(first(mat_transitions) isa Pair)
+            !(first(mat_transitions) isa Pair)
         return [_build_transition_kernels(t, states) for t in mat_transitions]
     end
     return [first(p) => finite_kernel(last(p), in_wire, out_wire) for p in mat_transitions]
@@ -359,26 +407,28 @@ function _build_experiment_kernels(experiments)
     experiments === nothing && return nothing
     experiments isa Experiment && return finite_kernel(experiments)
     if experiments isa AbstractVector && !isempty(experiments) &&
-       !(first(experiments) isa Pair)
+            !(first(experiments) isa Pair)
         return [_build_experiment_kernels(e) for e in experiments]
     end
     pairs_list = experiments isa NamedTuple ? collect(pairs(experiments)) :
-                 experiments isa AbstractDict ? collect(pairs(experiments)) :
-                 collect(experiments)
-    return [Symbol(first(p)) => (last(p) === nothing ? nothing : finite_kernel(last(p)))
-            for p in pairs_list]
+        experiments isa AbstractDict ? collect(pairs(experiments)) :
+        collect(experiments)
+    return [
+        Symbol(first(p)) => (last(p) === nothing ? nothing : finite_kernel(last(p)))
+            for p in pairs_list
+    ]
 end
 
 function _adaptive_period_experiments(problem::DecisionProblem, ex, actions::Vector{Symbol})
-    ex === nothing && return Union{Nothing,Experiment}[nothing for _ in actions]
-    ex isa Experiment && return Union{Nothing,Experiment}[ex for _ in actions]
+    ex === nothing && return Union{Nothing, Experiment}[nothing for _ in actions]
+    ex isa Experiment && return Union{Nothing, Experiment}[ex for _ in actions]
     pairs_list = ex isa NamedTuple ? collect(pairs(ex)) :
-                 ex isa AbstractDict ? collect(pairs(ex)) : collect(ex)
+        ex isa AbstractDict ? collect(pairs(ex)) : collect(ex)
     named = Dict(Symbol(first(p)) => last(p) for p in pairs_list)
-    return Union{Nothing,Experiment}[get(named, a, nothing) for a in actions]
+    return Union{Nothing, Experiment}[get(named, a, nothing) for a in actions]
 end
 
-function _adaptive_obs_table(exps::Vector{Union{Nothing,Experiment}}, nS::Int)
+function _adaptive_obs_table(exps::Vector{Union{Nothing, Experiment}}, nS::Int)
     nA = length(exps)
     sigs = Symbol[]
     has_none = false
@@ -416,15 +466,17 @@ function _adaptive_obs_table(exps::Vector{Union{Nothing,Experiment}}, nS::Int)
     return sigs, O
 end
 
-function _build_adaptive_pipeline(problem::DecisionProblem, experiments, mat_transitions,
-                                  horizon::Integer, discount::Real, signal_of::Symbol,
-                                  payoffs)
+function _build_adaptive_pipeline(
+        problem::DecisionProblem, experiments, mat_transitions,
+        horizon::Integer, discount::Real, signal_of::Symbol,
+        payoffs
+    )
     H = Int(horizon)
     states = copy(problem.payoff.states)
     actions = feasible_actions(problem)
     nS = length(states)
     belief = problem.belief isa SampleBelief ?
-             FiniteBelief(states, probabilities(problem.belief)) : problem.belief
+        FiniteBelief(states, probabilities(problem.belief)) : problem.belief
 
     Qs = if payoffs === nothing
         [problem.payoff.Q[problem.feasible, :] for _ in 1:H]
@@ -433,18 +485,22 @@ function _build_adaptive_pipeline(problem::DecisionProblem, experiments, mat_tra
     end
 
     is_exp_sched = experiments isa AbstractVector && !isempty(experiments) &&
-                   !(first(experiments) isa Pair)
-    exp_sched = [is_exp_sched ?
-                 _adaptive_period_experiments(problem, experiments[t], actions) :
-                 _adaptive_period_experiments(problem, experiments, actions)
-                 for t in 1:H]
+        !(first(experiments) isa Pair)
+    exp_sched = [
+        is_exp_sched ?
+            _adaptive_period_experiments(problem, experiments[t], actions) :
+            _adaptive_period_experiments(problem, experiments, actions)
+            for t in 1:H
+    ]
 
     is_tr_sched = mat_transitions isa AbstractVector && !isempty(mat_transitions) &&
-                  !(first(mat_transitions) isa Pair)
-    trans_sched = [is_tr_sched ?
-                   _rollout_transition_3d(mat_transitions[t], states, actions) :
-                   _rollout_transition_3d(mat_transitions, states, actions)
-                   for t in 1:max(H - 1, 0)]
+        !(first(mat_transitions) isa Pair)
+    trans_sched = [
+        is_tr_sched ?
+            _rollout_transition_3d(mat_transitions[t], states, actions) :
+            _rollout_transition_3d(mat_transitions, states, actions)
+            for t in 1:max(H - 1, 0)
+    ]
 
     st_w(t) = FiniteAxis(Symbol(:state_, t), states)
     act_w(t) = FiniteAxis(Symbol(:act_, t), actions)
@@ -459,9 +515,13 @@ function _build_adaptive_pipeline(problem::DecisionProblem, experiments, mat_tra
         Q_t = t == 1 ? Qs[t] : (discount^(t - 1)) .* Qs[t]
         push!(parts, utility_box(Symbol(:util_, t), (aw, sw), Q_t))
         if t < H
-            push!(parts,
-                  consequence_box(Symbol(:transition_, t), (aw, sw), st_w(t + 1),
-                                  trans_sched[t]))
+            push!(
+                parts,
+                consequence_box(
+                    Symbol(:transition_, t), (aw, sw), st_w(t + 1),
+                    trans_sched[t]
+                )
+            )
         end
         sigs_t, O_t = _adaptive_obs_table(exp_sched[t], nS)
         ow = FiniteAxis(Symbol(:obs_, t), sigs_t)
@@ -490,19 +550,27 @@ Returns `(; result, problem, pipeline, experiment_kernels, transition_kernels, h
 discount, signal_of)`, where `result` is the exact `adaptive_management` output
 (`no_learning ≤ passive ≤ active ≤ perfect`) and `pipeline` is the unrolled `DecisionPipeline`.
 """
-function adaptive_pipeline(problem::DecisionProblem, experiments; horizon::Integer=2,
-                           discount::Real=1, transitions=nothing,
-                           signal_of::Symbol=:current, payoffs=nothing, kw...)
+function adaptive_pipeline(
+        problem::DecisionProblem, experiments; horizon::Integer = 2,
+        discount::Real = 1, transitions = nothing,
+        signal_of::Symbol = :current, payoffs = nothing, kw...
+    )
     states = problem.payoff.states
     mat_transitions = _convert_transitions(transitions, states)
-    result = adaptive_management(problem, experiments; horizon, discount,
-                                 transitions=mat_transitions, signal_of, payoffs, kw...)
-    pipeline = _build_adaptive_pipeline(problem, experiments, mat_transitions, horizon,
-                                        discount, signal_of, payoffs)
+    result = adaptive_management(
+        problem, experiments; horizon, discount,
+        transitions = mat_transitions, signal_of, payoffs, kw...
+    )
+    pipeline = _build_adaptive_pipeline(
+        problem, experiments, mat_transitions, horizon,
+        discount, signal_of, payoffs
+    )
     experiment_kernels = _build_experiment_kernels(experiments)
     transition_kernels = _build_transition_kernels(mat_transitions, states)
-    return (; result, problem, pipeline, experiment_kernels, transition_kernels, horizon,
-            discount, signal_of)
+    return (;
+        result, problem, pipeline, experiment_kernels, transition_kernels, horizon,
+        discount, signal_of,
+    )
 end
 
 """
@@ -519,8 +587,10 @@ and floating-point problems.
 Returns `(; value, wait, act_now_value, waiting_value, delay_cost, evsi_delayed,
 evsi_now, now_pipeline, wait_pipeline, policy)`.
 """
-function waiting_pipeline(problem::DecisionProblem, delayed::PayoffTable,
-                          experiment::Experiment)
+function waiting_pipeline(
+        problem::DecisionProblem, delayed::PayoffTable,
+        experiment::Experiment
+    )
     w = value_of_waiting(problem, delayed, experiment)
     actions = feasible_actions(problem)
     states = problem.payoff.states
@@ -528,25 +598,35 @@ function waiting_pipeline(problem::DecisionProblem, delayed::PayoffTable,
     Q_now = problem.payoff.Q[problem.feasible, :]
     Q_late = delayed.Q[problem.feasible, :]
     belief = problem.belief isa SampleBelief ?
-             FiniteBelief(states, probabilities(problem.belief)) : problem.belief
+        FiniteBelief(states, probabilities(problem.belief)) : problem.belief
     st_wire = :state => states
     act_wire = :action => actions
     sig_wire = :signal => signals
-    now_pipeline = decision_pipeline(belief_box(:prior, st_wire, belief),
-                                     policy_box(:decide_now, (), act_wire),
-                                     utility_box(:payoff_now, (act_wire, st_wire), Q_now))
-    wait_pipeline = decision_pipeline(belief_box(:prior, st_wire, belief),
-                                      channel_box(:observe, st_wire, sig_wire,
-                                                  experiment.likelihood),
-                                      policy_box(:decide_late, sig_wire, act_wire),
-                                      utility_box(:payoff_late, (act_wire, st_wire),
-                                                  Q_late))
+    now_pipeline = decision_pipeline(
+        belief_box(:prior, st_wire, belief),
+        policy_box(:decide_now, (), act_wire),
+        utility_box(:payoff_now, (act_wire, st_wire), Q_now)
+    )
+    wait_pipeline = decision_pipeline(
+        belief_box(:prior, st_wire, belief),
+        channel_box(
+            :observe, st_wire, sig_wire,
+            experiment.likelihood
+        ),
+        policy_box(:decide_late, sig_wire, act_wire),
+        utility_box(
+            :payoff_late, (act_wire, st_wire),
+            Q_late
+        )
+    )
     v_now = act_now_value(now_pipeline)
     voi_late = value_of_information(wait_pipeline)
-    return (; value=voi_late.informed - v_now, wait=w.wait, act_now_value=v_now,
-            waiting_value=voi_late.informed, delay_cost=v_now - voi_late.act_now,
-            evsi_delayed=voi_late.evsi, evsi_now=w.evsi_now, now_pipeline, wait_pipeline,
-            policy=w.policy)
+    return (;
+        value = voi_late.informed - v_now, wait = w.wait, act_now_value = v_now,
+        waiting_value = voi_late.informed, delay_cost = v_now - voi_late.act_now,
+        evsi_delayed = voi_late.evsi, evsi_now = w.evsi_now, now_pipeline, wait_pipeline,
+        policy = w.policy,
+    )
 end
 
 """
@@ -562,34 +642,48 @@ weighted — and `decision_problem(result.pipeline)` reproduces
 
 Returns `(; pipeline, problem, monad, design_class, purpose)`.
 """
-function scenario_pipeline(design::ScenarioDesign, table::OutcomeTable, utility;
-                           baseline=nothing)
+function scenario_pipeline(
+        design::ScenarioDesign, table::OutcomeTable, utility;
+        baseline = nothing
+    )
     prob = DecisionProblem(design, table, utility; baseline)
     st_wire = :scenario => prob.payoff.states
     act_wire = :intervention => prob.payoff.actions
-    p = decision_pipeline(belief_box(:scenarios, st_wire, prob.belief),
-                          policy_box(:decision, (), act_wire),
-                          utility_box(:outcome, (act_wire, st_wire), prob.payoff.Q))
-    return (; pipeline=p, problem=prob, monad=belief_monad(prob.belief),
-            design_class=design_class(design), purpose=design.purpose)
+    p = decision_pipeline(
+        belief_box(:scenarios, st_wire, prob.belief),
+        policy_box(:decision, (), act_wire),
+        utility_box(:outcome, (act_wire, st_wire), prob.payoff.Q)
+    )
+    return (;
+        pipeline = p, problem = prob, monad = belief_monad(prob.belief),
+        design_class = design_class(design), purpose = design.purpose,
+    )
 end
 
 # Unified ResilienceCore provenance ledger bridge (Phase B.2).
 function ResilienceCore.derivation_events(p::DecisionPipeline)
-    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(e.kind, e.target;
-                                                                         inputs=e.inputs,
-                                                                         verification=:checked_runtime,
-                                                                         error_bound=e.error_bound,
-                                                                         note=e.note,
-                                                                         time=e.time)
-                                          for e in history(p)]
+    return ResilienceCore.DerivationEvent[
+        ResilienceCore.DerivationEvent(
+            e.kind, e.target;
+            inputs = e.inputs,
+            verification = :checked_runtime,
+            error_bound = e.error_bound,
+            note = e.note,
+            time = e.time
+        )
+            for e in history(p)
+    ]
 end
 
-function ResilienceCore.derivation_ledger(p::DecisionPipeline;
-                                          model_name::Symbol=:decision_pipeline)
-    meta = Dict{Symbol,Any}(:inputs => copy(p.inputs), :outputs => copy(p.outputs),
-                            :nboxes => length(pipeline_boxes(p)),
-                            :total_error => Float64(total_error(p)),
-                            :fidelity_bound => Float64(fidelity_bound(p)))
+function ResilienceCore.derivation_ledger(
+        p::DecisionPipeline;
+        model_name::Symbol = :decision_pipeline
+    )
+    meta = Dict{Symbol, Any}(
+        :inputs => copy(p.inputs), :outputs => copy(p.outputs),
+        :nboxes => length(pipeline_boxes(p)),
+        :total_error => Float64(total_error(p)),
+        :fidelity_bound => Float64(fidelity_bound(p))
+    )
     return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(p), meta)
 end

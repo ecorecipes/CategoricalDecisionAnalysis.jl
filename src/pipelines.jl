@@ -26,8 +26,10 @@
     box_kind::Attr(Box, Name)
 end
 
-@acset_type PipelineGraph(SchDecisionPipeline,
-                          index=[:in_box, :in_wire, :out_box, :out_wire])
+@acset_type PipelineGraph(
+    SchDecisionPipeline,
+    index = [:in_box, :in_wire, :out_box, :out_wire]
+)
 
 @doc """
     PipelineGraph
@@ -51,9 +53,16 @@ struct _BoxSpec
     name::Symbol
     kind::Symbol
     ins::Vector{Symbol}
-    out::Union{Nothing,Symbol}
+    out::Union{Nothing, Symbol}
     table::Any
     error::Any
+end
+
+function _box_out(s::_BoxSpec)::Symbol
+    out = s.out
+    out === nothing &&
+        throw(PipelineStructureError("box `$(s.name)` has no output wire"))
+    return out
 end
 
 """
@@ -80,15 +89,17 @@ struct PipelineEvent
     kind::Symbol
     target::Symbol
     inputs::Vector{Symbol}
-    error_bound::Union{Nothing,Float64}
+    error_bound::Union{Nothing, Float64}
     note::String
     time::DateTime
 end
 
-function PipelineEvent(kind::Symbol, target::Symbol,
-                       inputs::AbstractVector{Symbol}=Symbol[];
-                       error_bound::Union{Nothing,Real}=nothing,
-                       note::AbstractString="", time::DateTime=now())
+function PipelineEvent(
+        kind::Symbol, target::Symbol,
+        inputs::AbstractVector{Symbol} = Symbol[];
+        error_bound::Union{Nothing, Real} = nothing,
+        note::AbstractString = "", time::DateTime = now()
+    )
     eb = error_bound === nothing ? nothing : Float64(error_bound)
     return PipelineEvent(kind, target, collect(Symbol, inputs), eb, String(note), time)
 end
@@ -163,14 +174,16 @@ one. Equality (`==`) compares only the mathematical pipeline (wires, boxes, tabl
 inputs and outputs), never its provenance `history`.
 """
 struct DecisionPipeline
-    graph::PipelineGraph{Symbol,Vector{Symbol}}
-    tables::Dict{Symbol,Any}
-    errors::Dict{Symbol,Any}
+    graph::PipelineGraph{Symbol, Vector{Symbol}}
+    tables::Dict{Symbol, Any}
+    errors::Dict{Symbol, Any}
     inputs::Vector{Symbol}
     outputs::Vector{Symbol}
     history::Vector{PipelineEvent}
-    global function _pipeline(graph, tables, errors, inputs, outputs,
-                              history::Vector{PipelineEvent}=PipelineEvent[])
+    global function _pipeline(
+            graph, tables, errors, inputs, outputs,
+            history::Vector{PipelineEvent} = PipelineEvent[]
+        )
         return new(graph, tables, errors, inputs, outputs, history)
     end
 end
@@ -187,8 +200,10 @@ pipeline_graph(p::DecisionPipeline) = copy(p.graph)
 
 function _axes(p::DecisionPipeline)
     g = p.graph
-    return FiniteAxis[FiniteAxis(subpart(g, w, :wire_name), subpart(g, w, :wire_labels))
-                      for w in parts(g, :Wire)]
+    return FiniteAxis[
+        FiniteAxis(subpart(g, w, :wire_name), subpart(g, w, :wire_labels))
+            for w in parts(g, :Wire)
+    ]
 end
 _axis(p::DecisionPipeline, name::Symbol) = _axes(p)[_wire_index(p, name)]
 function _wire_index(p::DecisionPipeline, name::Symbol)
@@ -201,13 +216,19 @@ function _specs(p::DecisionPipeline)
     g = p.graph
     return map(parts(g, :Box)) do b
         name = subpart(g, b, :box_name)
-        ins = Symbol[subpart(g, subpart(g, port, :in_wire), :wire_name)
-                     for port in sort(incident(g, b, :in_box))]
-        outs = Symbol[subpart(g, subpart(g, port, :out_wire), :wire_name)
-                      for port in incident(g, b, :out_box)]
-        return _BoxSpec(name, subpart(g, b, :box_kind), ins,
-                        isempty(outs) ? nothing : only(outs), get(p.tables, name, nothing),
-                        get(p.errors, name, 0))
+        ins = Symbol[
+            subpart(g, subpart(g, port, :in_wire), :wire_name)
+                for port in sort(incident(g, b, :in_box))
+        ]
+        outs = Symbol[
+            subpart(g, subpart(g, port, :out_wire), :wire_name)
+                for port in incident(g, b, :out_box)
+        ]
+        return _BoxSpec(
+            name, subpart(g, b, :box_kind), ins,
+            isempty(outs) ? nothing : only(outs), get(p.tables, name, nothing),
+            get(p.errors, name, 0)
+        )
     end
 end
 
@@ -225,8 +246,12 @@ The boxes of the pipeline in the order they were added, each as
 table (an open policy box has none) and `error` is its stated fidelity error.
 """
 function pipeline_boxes(p::DecisionPipeline)
-    return [(name=s.name, kind=s.kind, inputs=copy(s.ins), output=s.out,
-             bound=s.table !== nothing, error=s.error) for s in _specs(p)]
+    return [
+        (
+            name = s.name, kind = s.kind, inputs = copy(s.ins), output = s.out,
+            bound = s.table !== nothing, error = s.error,
+        ) for s in _specs(p)
+    ]
 end
 
 """
@@ -238,13 +263,17 @@ pipeline_wires(p::DecisionPipeline) = [a.name => copy(a.labels) for a in _axes(p
 
 function Base.show(io::IO, p::DecisionPipeline)
     specs = _specs(p)
-    print(io, "DecisionPipeline: ", length(specs), " box", length(specs) == 1 ? "" : "es",
-          ", inputs ", p.inputs, ", outputs ", p.outputs)
+    print(
+        io, "DecisionPipeline: ", length(specs), " box", length(specs) == 1 ? "" : "es",
+        ", inputs ", p.inputs, ", outputs ", p.outputs
+    )
     for s in specs
-        print(io, "\n  ", rpad(s.kind, 12), s.name, " : ",
-              isempty(s.ins) ? "I" :
-              join(s.ins, " ⊗ "), " → ",
-              s.out === nothing ? "ℝ" : s.out)
+        print(
+            io, "\n  ", rpad(s.kind, 12), s.name, " : ",
+            isempty(s.ins) ? "I" :
+                join(s.ins, " ⊗ "), " → ",
+            s.out === nothing ? "ℝ" : s.out
+        )
         s.table === nothing && print(io, "   (open)")
         iszero(s.error) || print(io, "   (error ", s.error, ")")
     end
@@ -253,8 +282,8 @@ end
 
 function Base.:(==)(a::DecisionPipeline, b::DecisionPipeline)
     return a.inputs == b.inputs && a.outputs == b.outputs &&
-           Set(pipeline_wires(a)) == Set(pipeline_wires(b)) &&
-           Set(pipeline_boxes(a)) == Set(pipeline_boxes(b)) && a.tables == b.tables
+        Set(pipeline_wires(a)) == Set(pipeline_wires(b)) &&
+        Set(pipeline_boxes(a)) == Set(pipeline_boxes(b)) && a.tables == b.tables
 end
 
 # Assembly and validation
@@ -265,10 +294,14 @@ function _axis_of(w::Pair)
     return FiniteAxis(Symbol(first(w)), Symbol[Symbol(l) for l in last(w)])
 end
 function _axis_of(w)
-    throw(ArgumentError("a wire is written `name => labels` (or is a FiniteAxis); " *
-                        "got $w"))
+    throw(
+        ArgumentError(
+            "a wire is written `name => labels` (or is a FiniteAxis); " *
+                "got $w"
+        )
+    )
 end
-_axes_of(ws::Union{Tuple,AbstractVector}) = FiniteAxis[_axis_of(w) for w in ws]
+_axes_of(ws::Union{Tuple, AbstractVector}) = FiniteAxis[_axis_of(w) for w in ws]
 _axes_of(w) = FiniteAxis[_axis_of(w)]
 
 function _stochastic_defect(table::AbstractArray, what)
@@ -276,36 +309,49 @@ function _stochastic_defect(table::AbstractArray, what)
     atol = _default_atol(T)
     all(x -> isfinite(x) && x >= -atol, table) ||
         return "the table of $what has a negative or non-finite entry"
-    sums = sum(table; dims=1)
+    sums = sum(table; dims = 1)
     all(s -> abs(s - 1) <= atol, sums) ||
         return "the table of $what does not sum to one over its output for every input"
     return nothing
 end
 
-function _check_table(s::_BoxSpec, axis::Dict{Symbol,FiniteAxis})
+function _check_table(s::_BoxSpec, axis::Dict{Symbol, FiniteAxis})
     s.table === nothing && return nothing
     insize = Tuple(length(axis[w]) for w in s.ins)
     if s.kind === :belief
         s.table isa AbstractBelief ||
             throw(PipelineStructureError("the belief box `$(s.name)` holds no belief"))
-        labels = axis[s.out].labels
+        out = _box_out(s)
+        labels = axis[out].labels
         ok = s.table isa PointBelief ? s.table.state in labels :
-             s.table isa ScenarioSet ? all(in(labels), s.table.states) :
-             state_labels(s.table) == labels
-        ok || throw(WireMismatchError(:belief_box, s.out, labels, state_labels(s.table)))
+            s.table isa ScenarioSet ? all(in(labels), s.table.states) :
+            state_labels(s.table) == labels
+        ok || throw(WireMismatchError(:belief_box, out, labels, state_labels(s.table)))
     elseif s.kind === :utility
         size(s.table) == insize ||
-            throw(PipelineStructureError("the table of utility box `$(s.name)` has size " *
-                                         "$(size(s.table)); its inputs have $insize"))
+            throw(
+            PipelineStructureError(
+                "the table of utility box `$(s.name)` has size " *
+                    "$(size(s.table)); its inputs have $insize"
+            )
+        )
         all(isfinite, s.table) ||
-            throw(PipelineStructureError("the table of utility box `$(s.name)` has an " *
-                                         "entry that is not finite"))
+            throw(
+            PipelineStructureError(
+                "the table of utility box `$(s.name)` has an " *
+                    "entry that is not finite"
+            )
+        )
     else
-        expected = (length(axis[s.out]), insize...)
+        expected = (length(axis[_box_out(s)]), insize...)
         size(s.table) == expected ||
-            throw(PipelineStructureError("the table of $(s.kind) box `$(s.name)` has " *
-                                         "size $(size(s.table)); expected $expected " *
-                                         "(output axis first, then the inputs)"))
+            throw(
+            PipelineStructureError(
+                "the table of $(s.kind) box `$(s.name)` has " *
+                    "size $(size(s.table)); expected $expected " *
+                    "(output axis first, then the inputs)"
+            )
+        )
         defect = _stochastic_defect(s.table, "$(s.kind) box `$(s.name)`")
         defect === nothing || throw(PipelineStructureError(defect))
     end
@@ -319,8 +365,12 @@ function _topological(specs::Vector{_BoxSpec})
     function visit(i)
         state[i] == 2 && return nothing
         state[i] == 1 &&
-            throw(PipelineStructureError("the pipeline has a cycle through box " *
-                                         "`$(specs[i].name)`"))
+            throw(
+            PipelineStructureError(
+                "the pipeline has a cycle through box " *
+                    "`$(specs[i].name)`"
+            )
+        )
         state[i] = 1
         for w in specs[i].ins
             haskey(producer, w) && visit(producer[w])
@@ -333,10 +383,12 @@ function _topological(specs::Vector{_BoxSpec})
     return order
 end
 
-function _assemble(axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
-                   inputs::Vector{Symbol}, outputs::Vector{Symbol};
-                   history::AbstractVector{PipelineEvent}=PipelineEvent[])
-    axis = Dict{Symbol,FiniteAxis}()
+function _assemble(
+        axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
+        inputs::Vector{Symbol}, outputs::Vector{Symbol};
+        history::AbstractVector{PipelineEvent} = PipelineEvent[]
+    )
+    axis = Dict{Symbol, FiniteAxis}()
     for a in axes
         if haskey(axis, a.name)
             axis[a.name] == a ||
@@ -346,8 +398,12 @@ function _assemble(axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
         end
     end
     allunique([s.name for s in specs]) ||
-        throw(PipelineStructureError("two boxes have the same name: " *
-                                     "$([s.name for s in specs])"))
+        throw(
+        PipelineStructureError(
+            "two boxes have the same name: " *
+                "$([s.name for s in specs])"
+        )
+    )
     allunique(inputs) || throw(PipelineStructureError("an input wire is listed twice"))
     allunique(outputs) || throw(PipelineStructureError("an output wire is listed twice"))
     produced = Set{Symbol}()
@@ -355,8 +411,12 @@ function _assemble(axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
         s.kind in BOX_KINDS ||
             throw(PipelineStructureError("unknown box kind `$(s.kind)`"))
         (s.kind === :utility) == (s.out === nothing) ||
-            throw(PipelineStructureError("box `$(s.name)`: a utility box has no output " *
-                                         "wire and every other box has exactly one"))
+            throw(
+            PipelineStructureError(
+                "box `$(s.name)`: a utility box has no output " *
+                    "wire and every other box has exactly one"
+            )
+        )
         s.kind === :belief && !isempty(s.ins) &&
             throw(PipelineStructureError("the belief box `$(s.name)` has input wires"))
         allunique(s.ins) ||
@@ -371,11 +431,19 @@ function _assemble(axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
             push!(produced, s.out)
         end
         (s.error isa Real && s.error >= 0) ||
-            throw(ArgumentError("the error of box `$(s.name)` must be a nonnegative " *
-                                "number, got $(s.error)"))
+            throw(
+            ArgumentError(
+                "the error of box `$(s.name)` must be a nonnegative " *
+                    "number, got $(s.error)"
+            )
+        )
         (s.kind === :utility && !iszero(s.error)) &&
-            throw(ArgumentError("utility box `$(s.name)` cannot carry a total-variation " *
-                                "fidelity error; stated errors apply only to kernel and belief boxes"))
+            throw(
+            ArgumentError(
+                "utility box `$(s.name)` cannot carry a total-variation " *
+                    "fidelity error; stated errors apply only to kernel and belief boxes"
+            )
+        )
         _check_table(s, axis)
     end
     for w in inputs
@@ -388,50 +456,70 @@ function _assemble(axes::Vector{FiniteAxis}, specs::Vector{_BoxSpec},
     end
     for s in specs, w in s.ins
         (w in produced || w in inputs) ||
-            throw(PipelineStructureError("box `$(s.name)` reads wire `$w`, which no box " *
-                                         "produces and which is not an input"))
+            throw(
+            PipelineStructureError(
+                "box `$(s.name)` reads wire `$w`, which no box " *
+                    "produces and which is not an input"
+            )
+        )
     end
     for a in axes
         (a.name in produced || a.name in inputs) ||
-            throw(PipelineStructureError("wire `$(a.name)` is neither produced by a box " *
-                                         "nor an input"))
+            throw(
+            PipelineStructureError(
+                "wire `$(a.name)` is neither produced by a box " *
+                    "nor an input"
+            )
+        )
     end
     _topological(specs)
-    g = PipelineGraph{Symbol,Vector{Symbol}}()
+    g = PipelineGraph{Symbol, Vector{Symbol}}()
     names = unique([a.name for a in axes])
-    wire = Dict(n => add_part!(g, :Wire; wire_name=n, wire_labels=copy(axis[n].labels))
-                for n in names)
-    tables, errors = Dict{Symbol,Any}(), Dict{Symbol,Any}()
+    wire = Dict(
+        n => add_part!(g, :Wire; wire_name = n, wire_labels = copy(axis[n].labels))
+            for n in names
+    )
+    tables, errors = Dict{Symbol, Any}(), Dict{Symbol, Any}()
     for s in specs
-        b = add_part!(g, :Box; box_name=s.name, box_kind=s.kind)
+        b = add_part!(g, :Box; box_name = s.name, box_kind = s.kind)
         for w in s.ins
-            add_part!(g, :InPort; in_box=b, in_wire=wire[w])
+            add_part!(g, :InPort; in_box = b, in_wire = wire[w])
         end
-        s.out === nothing || add_part!(g, :OutPort; out_box=b, out_wire=wire[s.out])
+        s.out === nothing || add_part!(g, :OutPort; out_box = b, out_wire = wire[s.out])
         s.table === nothing ||
             (tables[s.name] = s.table isa AbstractArray ? copy(s.table) : s.table)
         iszero(s.error) || (errors[s.name] = s.error)
     end
-    return _pipeline(g, tables, errors, copy(inputs), copy(outputs),
-                     collect(PipelineEvent, history))
+    return _pipeline(
+        g, tables, errors, copy(inputs), copy(outputs),
+        collect(PipelineEvent, history)
+    )
 end
 
 function _single_box(name, kind, ins, out, table, error)
     in_axes = _axes_of(ins)
     out_axis = out === nothing ? nothing : _axis_of(out)
     axes = out_axis === nothing ? in_axes : vcat(in_axes, [out_axis])
-    spec = _BoxSpec(Symbol(name), kind, [a.name for a in in_axes],
-                    out_axis === nothing ? nothing : out_axis.name, table, error)
-    return _assemble(axes, [spec], [a.name for a in in_axes],
-                     out_axis === nothing ? Symbol[] : [out_axis.name])
+    spec = _BoxSpec(
+        Symbol(name), kind, [a.name for a in in_axes],
+        out_axis === nothing ? nothing : out_axis.name, table, error
+    )
+    return _assemble(
+        axes, [spec], [a.name for a in in_axes],
+        out_axis === nothing ? Symbol[] : [out_axis.name]
+    )
 end
 
 _as_belief(b::AbstractBelief, ::FiniteAxis) = b
 _as_belief(p::AbstractVector{<:Real}, a::FiniteAxis) = FiniteBelief(a.labels, p)
 _as_belief(s::Symbol, ::FiniteAxis) = PointBelief(s)
 function _as_belief(x, ::FiniteAxis)
-    throw(ArgumentError("a belief is a belief of DecisionAnalysis, a probability " *
-                        "vector or a state label; got $(typeof(x))"))
+    throw(
+        ArgumentError(
+            "a belief is a belief of DecisionAnalysis, a probability " *
+                "vector or a state label; got $(typeof(x))"
+        )
+    )
 end
 
 """
@@ -446,7 +534,7 @@ credal or scenario belief ([`MonadMismatchError`](@ref)), and rules are matched 
 it as in DecisionAnalysis. `error` is a stated total-variation error of the belief
 (see [`fidelity_bound`](@ref)).
 """
-function belief_box(name, wire, belief; error::Real=0)
+function belief_box(name, wire, belief; error::Real = 0)
     axis = _axis_of(wire)
     return _single_box(name, :belief, FiniteAxis[], axis, _as_belief(belief, axis), error)
 end
@@ -461,7 +549,7 @@ first; for one input it is the likelihood matrix of an `Experiment`
 model of the true process: the largest total-variation distance, over the inputs,
 between the two ([`kernel_distance`](@ref), [`fidelity_bound`](@ref)).
 """
-function channel_box(name, inputs, output, table::AbstractArray{<:Real}; error::Real=0)
+function channel_box(name, inputs, output, table::AbstractArray{<:Real}; error::Real = 0)
     return _single_box(name, :channel, inputs, output, table, error)
 end
 
@@ -474,7 +562,7 @@ state; one wire or a tuple of wires) to the `output` wire, with
 [`channel_box`](@ref) only in what it is for: a channel is observed before deciding,
 a consequence follows from the decision. `error` is as for a channel.
 """
-function consequence_box(name, inputs, output, table::AbstractArray{<:Real}; error::Real=0)
+function consequence_box(name, inputs, output, table::AbstractArray{<:Real}; error::Real = 0)
     return _single_box(name, :consequence, inputs, output, table, error)
 end
 
@@ -486,7 +574,7 @@ A Policy box: a decision that sets the `action` wire knowing the `observations`
 it is what the optimising interpreters choose. With `policy` it is bound
 ([`bind_policy`](@ref) describes the forms a policy can take).
 """
-function policy_box(name, observations, action, policy=nothing)
+function policy_box(name, observations, action, policy = nothing)
     p = _single_box(name, :policy, observations, action, nothing, 0)
     return policy === nothing ? p : bind_policy(p, Symbol(name) => policy)
 end
@@ -504,23 +592,31 @@ function utility_box(name, inputs, table::AbstractArray{<:Real})
 end
 function utility_box(name, inputs, f::Function)
     axes = _axes_of(inputs)
-    table = [f(ntuple(i -> axes[i].labels[ci[i]], length(axes))...)
-             for ci in CartesianIndices(Tuple(length(a) for a in axes))]
+    table = [
+        f(ntuple(i -> axes[i].labels[ci[i]], length(axes))...)
+            for ci in CartesianIndices(Tuple(length(a) for a in axes))
+    ]
     return utility_box(name, inputs, table)
 end
 
-function _glue(parts::Vector{DecisionPipeline}, inputs, outputs;
-               history::AbstractVector{PipelineEvent}=PipelineEvent[])
-    axes = reduce(vcat, [_axes(p) for p in parts]; init=FiniteAxis[])
-    specs = reduce(vcat, [_specs(p) for p in parts]; init=_BoxSpec[])
+function _glue(
+        parts::Vector{DecisionPipeline}, inputs, outputs;
+        history::AbstractVector{PipelineEvent} = PipelineEvent[]
+    )
+    axes = reduce(vcat, [_axes(p) for p in parts]; init = FiniteAxis[])
+    specs = reduce(vcat, [_specs(p) for p in parts]; init = _BoxSpec[])
     produced = Set(s.out for s in specs if s.out !== nothing)
     free = unique([w for p in parts for w in p.inputs if !(w in produced)])
     ins = inputs === nothing ? free : Symbol[Symbol(w) for w in inputs]
     inputs === nothing || issetequal(ins, free) ||
-        throw(PipelineStructureError("the inputs given are $ins; the wires that no box " *
-                                     "produces are $free"))
+        throw(
+        PipelineStructureError(
+            "the inputs given are $ins; the wires that no box " *
+                "produces are $free"
+        )
+    )
     outs = outputs === nothing ? Symbol[] : Symbol[Symbol(w) for w in outputs]
-    return _assemble(unique(axes), specs, ins, outs; history=history)
+    return _assemble(unique(axes), specs, ins, outs; history = history)
 end
 
 """
@@ -550,14 +646,14 @@ julia> decide(p, MaxExpectedUtility()).chosen
  :wait
 ```
 """
-function decision_pipeline(parts::DecisionPipeline...; inputs=nothing, outputs=Symbol[])
+function decision_pipeline(parts::DecisionPipeline...; inputs = nothing, outputs = Symbol[])
     isempty(parts) && throw(ArgumentError("`decision_pipeline` needs at least one part"))
     ps = collect(DecisionPipeline, parts)
     box_names = Symbol[s.name for part in ps for s in _specs(part)]
     ev = PipelineEvent(:build, :pipeline, box_names)
-    hist = reduce(vcat, (part.history for part in ps); init=PipelineEvent[])
+    hist = reduce(vcat, (part.history for part in ps); init = PipelineEvent[])
     push!(hist, ev)
-    return _glue(ps, inputs, outputs; history=hist)
+    return _glue(ps, inputs, outputs; history = hist)
 end
 
 """
@@ -579,14 +675,24 @@ codom(p::DecisionPipeline) = FiniteSpace(FiniteAxis[_axis(p, w) for w in p.outpu
 function _check_disjoint(operation, p::DecisionPipeline, q::DecisionPipeline, shared)
     boxes = intersect([s.name for s in _specs(p)], [s.name for s in _specs(q)])
     isempty(boxes) ||
-        throw(PipelineStructureError("`$operation`: both pipelines have boxes named " *
-                                     "$boxes; rename one side"))
-    wires = setdiff(intersect([a.name for a in _axes(p)], [a.name for a in _axes(q)]),
-                    shared)
+        throw(
+        PipelineStructureError(
+            "`$operation`: both pipelines have boxes named " *
+                "$boxes; rename one side"
+        )
+    )
+    wires = setdiff(
+        intersect([a.name for a in _axes(p)], [a.name for a in _axes(q)]),
+        shared
+    )
     isempty(wires) ||
-        throw(PipelineStructureError("`$operation`: both pipelines have wires named " *
-                                     "$wires that are not on the shared interface; " *
-                                     "rename one side (`rename_wires`)"))
+        throw(
+        PipelineStructureError(
+            "`$operation`: both pipelines have wires named " *
+                "$wires that are not on the shared interface; " *
+                "rename one side (`rename_wires`)"
+        )
+    )
     return nothing
 end
 
@@ -607,9 +713,13 @@ function _alpha_rename_for_compose(p::DecisionPipeline, q::DecisionPipeline)
     q_outer = Set(q.outputs)
     outer_clash = intersect(setdiff(p_outer, shared), setdiff(q_outer, shared))
     isempty(outer_clash) ||
-        throw(PipelineStructureError("`compose`: outer interface wires " *
-                                     "$(collect(outer_clash)) appear on both pipelines " *
-                                     "outside the shared interface; rename one side (`rename_wires`)"))
+        throw(
+        PipelineStructureError(
+            "`compose`: outer interface wires " *
+                "$(collect(outer_clash)) appear on both pipelines " *
+                "outside the shared interface; rename one side (`rename_wires`)"
+        )
+    )
 
     p_boxes = Symbol[s.name for s in _specs(p)]
     q_boxes = Symbol[s.name for s in _specs(q)]
@@ -619,15 +729,15 @@ function _alpha_rename_for_compose(p::DecisionPipeline, q::DecisionPipeline)
     used_boxes = union(Set(p_boxes), Set(q_boxes))
     used_wires = union(Set(p_wires), Set(q_wires))
 
-    p_box_ren = Pair{Symbol,Symbol}[]
-    q_box_ren = Pair{Symbol,Symbol}[]
+    p_box_ren = Pair{Symbol, Symbol}[]
+    q_box_ren = Pair{Symbol, Symbol}[]
     for b in intersect(p_boxes, q_boxes)
         push!(p_box_ren, b => _fresh_symbol(b, used_boxes, 1))
         push!(q_box_ren, b => _fresh_symbol(b, used_boxes, 2))
     end
 
-    p_wire_ren = Pair{Symbol,Symbol}[]
-    q_wire_ren = Pair{Symbol,Symbol}[]
+    p_wire_ren = Pair{Symbol, Symbol}[]
+    q_wire_ren = Pair{Symbol, Symbol}[]
     for w in setdiff(intersect(p_wires, q_wires), shared)
         if w in p_outer
             push!(q_wire_ren, w => _fresh_symbol(w, used_wires, 2))
@@ -651,8 +761,12 @@ function _alpha_rename_for_otimes(p::DecisionPipeline, q::DecisionPipeline)
     q_iface = union(Set(q.inputs), Set(q.outputs))
     iface_clash = intersect(p_iface, q_iface)
     isempty(iface_clash) ||
-        throw(PipelineStructureError("`otimes`: both pipelines have interface wires named " *
-                                     "$(collect(iface_clash)); rename one side (`rename_wires`)"))
+        throw(
+        PipelineStructureError(
+            "`otimes`: both pipelines have interface wires named " *
+                "$(collect(iface_clash)); rename one side (`rename_wires`)"
+        )
+    )
 
     p_boxes = Symbol[s.name for s in _specs(p)]
     q_boxes = Symbol[s.name for s in _specs(q)]
@@ -662,15 +776,15 @@ function _alpha_rename_for_otimes(p::DecisionPipeline, q::DecisionPipeline)
     used_boxes = union(Set(p_boxes), Set(q_boxes))
     used_wires = union(Set(p_wires), Set(q_wires))
 
-    p_box_ren = Pair{Symbol,Symbol}[]
-    q_box_ren = Pair{Symbol,Symbol}[]
+    p_box_ren = Pair{Symbol, Symbol}[]
+    q_box_ren = Pair{Symbol, Symbol}[]
     for b in intersect(p_boxes, q_boxes)
         push!(p_box_ren, b => _fresh_symbol(b, used_boxes, 1))
         push!(q_box_ren, b => _fresh_symbol(b, used_boxes, 2))
     end
 
-    p_wire_ren = Pair{Symbol,Symbol}[]
-    q_wire_ren = Pair{Symbol,Symbol}[]
+    p_wire_ren = Pair{Symbol, Symbol}[]
+    q_wire_ren = Pair{Symbol, Symbol}[]
     for w in intersect(p_wires, q_wires)
         if w in p_iface
             push!(q_wire_ren, w => _fresh_symbol(w, used_wires, 2))
@@ -689,7 +803,7 @@ function _alpha_rename_for_otimes(p::DecisionPipeline, q::DecisionPipeline)
     return p′, q′
 end
 
-function compose(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool=true)
+function compose(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool = true)
     codom(p) == dom(q) || throw(WireMismatchError(:compose, nothing, codom(p), dom(q)))
     p′, q′ = if alpha_rename
         _alpha_rename_for_compose(p, q)
@@ -698,31 +812,35 @@ function compose(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool=tr
         (p, q)
     end
     # Genuine Catlab ACSet pushout along the shared interface wire foot S.
-    S = PipelineGraph{Symbol,Vector{Symbol}}()
+    S = PipelineGraph{Symbol, Vector{Symbol}}()
     for w in p′.outputs
-        add_part!(S, :Wire; wire_name=w, wire_labels=copy(_axis(p′, w).labels))
+        add_part!(S, :Wire; wire_name = w, wire_labels = copy(_axis(p′, w).labels))
     end
     wp = Int[_wire_index(p′, w) for w in p′.outputs]
     wq = Int[_wire_index(q′, w) for w in q′.inputs]
-    fp = ACSetTransformation((Wire=wp, Box=Int[], InPort=Int[], OutPort=Int[]), S, p′.graph)
-    fq = ACSetTransformation((Wire=wq, Box=Int[], InPort=Int[], OutPort=Int[]), S, q′.graph)
+    fp = ACSetTransformation((Wire = wp, Box = Int[], InPort = Int[], OutPort = Int[]), S, p′.graph)
+    fq = ACSetTransformation((Wire = wq, Box = Int[], InPort = Int[], OutPort = Int[]), S, q′.graph)
     po = pushout[infer_acset_cat(p′.graph)](fp, fq)
     g = apex(po)
     tables = merge(p′.tables, q′.tables)
     errors = merge(p′.errors, q′.errors)
-    ev = PipelineEvent(:compose, :pipeline, copy(p.outputs);
-                       note="inputs=$(p′.inputs), outputs=$(q′.outputs)")
+    ev = PipelineEvent(
+        :compose, :pipeline, copy(p.outputs);
+        note = "inputs=$(p′.inputs), outputs=$(q′.outputs)"
+    )
     hist = vcat(p.history, q.history, [ev])
     res = _pipeline(g, tables, errors, copy(p′.inputs), copy(q′.outputs), hist)
     _topological(_specs(res))
     return res
 end
-function compose(p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
-                 rs::DecisionPipeline...; alpha_rename::Bool=true)
+function compose(
+        p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
+        rs::DecisionPipeline...; alpha_rename::Bool = true
+    )
     return compose(compose(p, q; alpha_rename), r, rs...; alpha_rename)
 end
 
-function otimes(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool=true)
+function otimes(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool = true)
     p′, q′ = if alpha_rename
         _alpha_rename_for_otimes(p, q)
     else
@@ -736,12 +854,14 @@ function otimes(p::DecisionPipeline, q::DecisionPipeline; alpha_rename::Bool=tru
     errors = merge(p′.errors, q′.errors)
     ins = vcat(p′.inputs, q′.inputs)
     outs = vcat(p′.outputs, q′.outputs)
-    ev = PipelineEvent(:otimes, :pipeline, copy(ins); note="outputs=$outs")
+    ev = PipelineEvent(:otimes, :pipeline, copy(ins); note = "outputs=$outs")
     hist = vcat(p.history, q.history, [ev])
     return _pipeline(g, tables, errors, ins, outs, hist)
 end
-function otimes(p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
-                rs::DecisionPipeline...; alpha_rename::Bool=true)
+function otimes(
+        p::DecisionPipeline, q::DecisionPipeline, r::DecisionPipeline,
+        rs::DecisionPipeline...; alpha_rename::Bool = true
+    )
     return otimes(otimes(p, q; alpha_rename), r, rs...; alpha_rename)
 end
 
@@ -797,15 +917,19 @@ two copies of a model, or two steps of a process on the same variable, need dist
 names before they are composed. Box names are changed with
 [`rename_boxes`](@ref).
 """
-function rename_wires(p::DecisionPipeline, renames::Pair{Symbol,Symbol}...)
+function rename_wires(p::DecisionPipeline, renames::Pair{Symbol, Symbol}...)
     r = Dict(renames)
     f(w) = get(r, w, w)
     axes = FiniteAxis[FiniteAxis(f(a.name), a.labels) for a in _axes(p)]
-    specs = _BoxSpec[_BoxSpec(s.name, s.kind, f.(s.ins),
-                              s.out === nothing ? nothing :
-                              f(s.out), s.table, s.error)
-                     for s in _specs(p)]
-    return _assemble(axes, specs, f.(p.inputs), f.(p.outputs); history=p.history)
+    specs = _BoxSpec[
+        _BoxSpec(
+            s.name, s.kind, f.(s.ins),
+            s.out === nothing ? nothing :
+                f(s.out), s.table, s.error
+        )
+            for s in _specs(p)
+    ]
+    return _assemble(axes, specs, f.(p.inputs), f.(p.outputs); history = p.history)
 end
 
 """
@@ -813,14 +937,18 @@ end
 
 The same pipeline with boxes renamed (`:old => :new`).
 """
-function rename_boxes(p::DecisionPipeline, renames::Pair{Symbol,Symbol}...)
+function rename_boxes(p::DecisionPipeline, renames::Pair{Symbol, Symbol}...)
     r = Dict(renames)
-    specs = _BoxSpec[_BoxSpec(get(r, s.name, s.name), s.kind, s.ins, s.out, s.table,
-                              s.error) for s in _specs(p)]
-    return _assemble(_axes(p), specs, p.inputs, p.outputs; history=p.history)
+    specs = _BoxSpec[
+        _BoxSpec(
+            get(r, s.name, s.name), s.kind, s.ins, s.out, s.table,
+            s.error
+        ) for s in _specs(p)
+    ]
+    return _assemble(_axes(p), specs, p.inputs, p.outputs; history = p.history)
 end
 
-function _replace_spec(p::DecisionPipeline, box::Symbol, f; make_event=nothing)
+function _replace_spec(p::DecisionPipeline, box::Symbol, f; make_event = nothing)
     specs = _specs(p)
     i = findfirst(s -> s.name == box, specs)
     i === nothing && throw(PipelineStructureError("the pipeline has no box `$box`"))
@@ -828,7 +956,7 @@ function _replace_spec(p::DecisionPipeline, box::Symbol, f; make_event=nothing)
     new_spec = f(old)
     specs[i] = new_spec
     hist = make_event === nothing ? p.history : vcat(p.history, [make_event(old, new_spec)])
-    return _assemble(_axes(p), specs, p.inputs, p.outputs; history=hist)
+    return _assemble(_axes(p), specs, p.inputs, p.outputs; history = hist)
 end
 
 # A policy in any accepted form as a table `P(a | observations)`, output axis first.
@@ -843,12 +971,18 @@ function _policy_table(policy, action::FiniteAxis, obs::Vector{FiniteAxis})
         a = policy isa Symbol ? policy :
             policy isa AbstractArray ? policy[ci] :
             policy isa AbstractDict ?
-            policy[length(z) == 1 && !haskey(policy, z) ?
-                   z[1] : z] : policy(z...)
+            policy[
+                length(z) == 1 && !haskey(policy, z) ?
+                z[1] : z,
+            ] : policy(z...)
         i = findfirst(==(Symbol(a)), action.labels)
         i === nothing &&
-            throw(ArgumentError("the policy chooses `$a`, which is not a label of " *
-                                "the action wire `$(action.name)`"))
+            throw(
+            ArgumentError(
+                "the policy chooses `$a`, which is not a label of " *
+                    "the action wire `$(action.name)`"
+            )
+        )
         table[i, Tuple(ci)...] = 1
     end
     return table
@@ -870,20 +1004,30 @@ Give policies to policy boxes (`:box => policy`). A policy may be
 """
 function bind_policy(p::DecisionPipeline, bindings::Pair...)
     for (box, policy) in bindings
-        p = _replace_spec(p, Symbol(box),
-                          function (s)
-                              s.kind === :policy ||
-                                  throw(PipelineStructureError("box `$(s.name)` is a " *
-                                                               "$(s.kind) box, not a " *
-                                                               "policy box"))
-                              table = policy === nothing ? nothing :
-                                      _policy_table(policy, _axis(p, s.out),
-                                                    FiniteAxis[_axis(p, w) for w in s.ins])
-                              return _BoxSpec(s.name, s.kind, s.ins, s.out, table, s.error)
-                          end;
-                          make_event=(_, s) -> PipelineEvent(:bind_policy, s.name, s.ins;
-                                                             note=s.table === nothing ?
-                                                                  "unbound" : "bound"))
+        p = _replace_spec(
+            p, Symbol(box),
+            function (s)
+                s.kind === :policy ||
+                    throw(
+                    PipelineStructureError(
+                        "box `$(s.name)` is a " *
+                            "$(s.kind) box, not a " *
+                            "policy box"
+                    )
+                )
+                table = policy === nothing ? nothing :
+                    _policy_table(
+                        policy, _axis(p, _box_out(s)),
+                        FiniteAxis[_axis(p, w) for w in s.ins]
+                    )
+                return _BoxSpec(s.name, s.kind, s.ins, s.out, table, s.error)
+            end;
+            make_event = (_, s) -> PipelineEvent(
+                :bind_policy, s.name, s.ins;
+                note = s.table === nothing ?
+                    "unbound" : "bound"
+            )
+        )
     end
     return p
 end
@@ -897,17 +1041,25 @@ new table is from the one it stands for (the largest total-variation distance ov
 its inputs, [`kernel_distance`](@ref)); when it is left out the error already
 recorded for the box is kept.
 """
-function replace_box(p::DecisionPipeline, box, table; error=nothing)
-    return _replace_spec(p, Symbol(box),
-                         s -> _BoxSpec(s.name, s.kind, s.ins, s.out,
-                                       s.kind === :belief ?
-                                       _as_belief(table,
-                                                  _axis(p, s.out)) :
-                                       table, error === nothing ? s.error : error);
-                         make_event=(_, s) -> PipelineEvent(:replace_box, s.name, s.ins;
-                                                            error_bound=error === nothing ?
-                                                                        nothing :
-                                                                        Float64(error)))
+function replace_box(p::DecisionPipeline, box, table; error = nothing)
+    return _replace_spec(
+        p, Symbol(box),
+        s -> _BoxSpec(
+            s.name, s.kind, s.ins, s.out,
+            s.kind === :belief ?
+                _as_belief(
+                    table,
+                    _axis(p, _box_out(s))
+                ) :
+                table, error === nothing ? s.error : error
+        );
+        make_event = (_, s) -> PipelineEvent(
+            :replace_box, s.name, s.ins;
+            error_bound = error === nothing ?
+                nothing :
+                Float64(error)
+        )
+    )
 end
 
 function _coarsening_tv_error(bound::ResilienceCore.CoarseningBound)
@@ -916,10 +1068,14 @@ function _coarsening_tv_error(bound::ResilienceCore.CoarseningBound)
     elseif bound.metric === :l1
         return 0.5 * bound.error_bound
     end
-    throw(ArgumentError("`with_error` accepts a `ResilienceCore.CoarseningBound` with " *
-                        "metric `:tv` or `:l1` (converted via `0.5 * error_bound`), got " *
-                        "`:$(bound.metric)`; use `wasserstein_fidelity_bound` for " *
-                        "`:wasserstein` bounds"))
+    throw(
+        ArgumentError(
+            "`with_error` accepts a `ResilienceCore.CoarseningBound` with " *
+                "metric `:tv` or `:l1` (converted via `0.5 * error_bound`), got " *
+                "`:$(bound.metric)`; use `wasserstein_fidelity_bound` for " *
+                "`:wasserstein` bounds"
+        )
+    )
 end
 
 """
@@ -944,14 +1100,20 @@ ecological surrogate plugs directly into [`fidelity_bound`](@ref),
 """
 function with_error(p::DecisionPipeline, box::Symbol, bound::ResilienceCore.CoarseningBound)
     ε = _coarsening_tv_error(bound)
-    note = string("CoarseningBound(:", bound.fine_model, " -> :", bound.coarse_model,
-                  ", metric=:", bound.metric, ", method=:", bound.method, ", raw=",
-                  bound.error_bound, ")", isempty(bound.note) ? "" : "; " * bound.note)
-    return _replace_spec(p, box,
-                         s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
-                         make_event=(_, s) -> PipelineEvent(:with_error, s.name, s.ins;
-                                                            error_bound=Float64(ε),
-                                                            note=note))
+    note = string(
+        "CoarseningBound(:", bound.fine_model, " -> :", bound.coarse_model,
+        ", metric=:", bound.metric, ", method=:", bound.method, ", raw=",
+        bound.error_bound, ")", isempty(bound.note) ? "" : "; " * bound.note
+    )
+    return _replace_spec(
+        p, box,
+        s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
+        make_event = (_, s) -> PipelineEvent(
+            :with_error, s.name, s.ins;
+            error_bound = Float64(ε),
+            note = note
+        )
+    )
 end
 
 function with_error(p::DecisionPipeline, errors::Pair...)
@@ -959,10 +1121,14 @@ function with_error(p::DecisionPipeline, errors::Pair...)
         if ε isa ResilienceCore.CoarseningBound
             p = with_error(p, Symbol(box), ε)
         else
-            p = _replace_spec(p, Symbol(box),
-                              s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
-                              make_event=(_, s) -> PipelineEvent(:with_error, s.name, s.ins;
-                                                                 error_bound=Float64(ε)))
+            p = _replace_spec(
+                p, Symbol(box),
+                s -> _BoxSpec(s.name, s.kind, s.ins, s.out, s.table, ε);
+                make_event = (_, s) -> PipelineEvent(
+                    :with_error, s.name, s.ins;
+                    error_bound = Float64(ε)
+                )
+            )
         end
     end
     return p
@@ -997,13 +1163,17 @@ function intervene(p::DecisionPipeline, settings::Pair...)
         all_specs = _specs(p)
         cut = Symbol[s.name for s in all_specs if s.out == w]
         specs = filter(s -> s.out != w, all_specs)
-        push!(specs,
-              _BoxSpec(Symbol(:do_, w), :belief, Symbol[], w, _as_belief(value, axis), 0))
-        ev = PipelineEvent(:intervene, w, cut;
-                           note=isempty(cut) ? "plugged input wire" :
-                                "cut $(join(cut, ", "))")
+        push!(
+            specs,
+            _BoxSpec(Symbol(:do_, w), :belief, Symbol[], w, _as_belief(value, axis), 0)
+        )
+        ev = PipelineEvent(
+            :intervene, w, cut;
+            note = isempty(cut) ? "plugged input wire" :
+                "cut $(join(cut, ", "))"
+        )
         hist = vcat(p.history, [ev])
-        p = _assemble(_axes(p), specs, filter(!=(w), p.inputs), p.outputs; history=hist)
+        p = _assemble(_axes(p), specs, filter(!=(w), p.inputs), p.outputs; history = hist)
     end
     return p
 end
@@ -1019,10 +1189,14 @@ function _factor(s::_BoxSpec, axis::FiniteAxis, operation::Symbol)
     b = s.table
     b isa FiniteBelief && return b.probabilities
     b isa PointBelief && return [l == b.state ? 1 : 0 for l in axis.labels]
-    throw(MonadMismatchError(operation, DistributionMonad(), belief_monad(b),
-                             "the belief box `$(s.name)` holds a " *
-                             "$(nameof(typeof(b))), which is not a single " *
-                             "distribution"))
+    throw(
+        MonadMismatchError(
+            operation, DistributionMonad(), belief_monad(b),
+            "the belief box `$(s.name)` holds a " *
+                "$(nameof(typeof(b))), which is not a single " *
+                "distribution"
+        )
+    )
 end
 
 # Sum over every joint assignment of the wires. Boxes in `skip` contribute no factor
@@ -1032,13 +1206,21 @@ function _accumulate(p::DecisionPipeline, keep::Vector{Symbol}, skip, operation:
     axes = _axes(p)
     index = Dict(a.name => i for (i, a) in enumerate(axes))
     specs = [s for s in _specs(p) if !(s.name in skip)]
-    chance = [(s.kind === :belief ? Int[index[s.out]] :
-               Int[index[s.out], (index[w] for w in s.ins)...],
-               _factor(s, axes[index[s.out]], operation))
-              for s in specs if s.kind !== :utility]
-    utility = [(Int[index[w] for w in s.ins], _factor(s, axes[1], operation))
-               for s in specs if s.kind === :utility]
-    T = mapreduce(f -> eltype(f[2]), promote_type, vcat(chance, utility); init=Int)
+    chance = [
+        let out = _box_out(s)
+            (
+                s.kind === :belief ? Int[index[out]] :
+                    Int[index[out], (index[w] for w in s.ins)...],
+                _factor(s, axes[index[out]], operation),
+            )
+        end
+            for s in specs if s.kind !== :utility
+    ]
+    utility = [
+        (Int[index[w] for w in s.ins], _factor(s, axes[1], operation))
+            for s in specs if s.kind === :utility
+    ]
+    T = mapreduce(f -> eltype(f[2]), promote_type, vcat(chance, utility); init = Int)
     keep_idx = Int[index[w] for w in keep]
     sizes = Tuple(length(a) for a in axes)
     shape = Tuple(sizes[i] for i in keep_idx)
@@ -1080,13 +1262,17 @@ It is the `RewardKernel` of CategoricalInfluenceDiagrams without the restriction
 `(K₁K₂, W₁K₂ + K₁W₂)` and `(K₁ ⊗ K₂, W₁ ⊗ K₂ + K₁ ⊗ W₂)`, computed with
 `compose_kernel` and `tensor_kernel` of FiniteKernels.
 """
-struct ValuedKernel{T<:Real}
+struct ValuedKernel{T <: Real}
     kernel::FiniteKernel
     reward::Array{T}
     function ValuedKernel(kernel::FiniteKernel, reward::AbstractArray{<:Real})
         size(reward) == size(kernel.table) ||
-            throw(ArgumentError("the reward table has size $(size(reward)) and the " *
-                                "kernel table $(size(kernel.table))"))
+            throw(
+            ArgumentError(
+                "the reward table has size $(size(reward)) and the " *
+                    "kernel table $(size(kernel.table))"
+            )
+        )
         T = promote_type(eltype(kernel), eltype(reward))
         return new{T}(kernel, convert(Array{T}, collect(reward)))
     end
@@ -1105,14 +1291,14 @@ reward tables.
 """
 function Base.isapprox(a::ValuedKernel, b::ValuedKernel; kwargs...)
     return isapprox(a.kernel, b.kernel; kwargs...) && size(a.reward) == size(b.reward) &&
-           isapprox(a.reward, b.reward; kwargs...)
+        isapprox(a.reward, b.reward; kwargs...)
 end
 
 function Base.show(io::IO, v::ValuedKernel)
     return print(io, "ValuedKernel(", axis_names(dom(v)), " → ", axis_names(codom(v)), ")")
 end
 
-_unchecked(v::ValuedKernel) = FiniteKernel(dom(v), codom(v), v.reward; check=false)
+_unchecked(v::ValuedKernel) = FiniteKernel(dom(v), codom(v), v.reward; check = false)
 
 function compose(a::ValuedKernel, b::ValuedKernel)
     K = compose_kernel(a.kernel, b.kernel)
@@ -1152,7 +1338,7 @@ end
 
 function value_pullback(v::ValuedKernel, u::AbstractVector{<:Real})
     K, W = reward_matrices(v)
-    return vec(sum(W; dims=1)) .+ transpose(K) * u
+    return vec(sum(W; dims = 1)) .+ transpose(K) * u
 end
 
 function _bound(p::DecisionPipeline, policies)
@@ -1187,11 +1373,11 @@ sense: the best policy of a part depends on what the rest of the diagram does wi
 its outputs, and the package offers no operation that optimises parts separately and
 composes the results.
 """
-function evaluate(p::DecisionPipeline; policies=nothing)
+function evaluate(p::DecisionPipeline; policies = nothing)
     q = _bound(p, policies)
     mass, reward = _accumulate(q, vcat(q.outputs, q.inputs), (), :evaluate)
     T = eltype(mass)
-    K = FiniteKernel(dom(q), codom(q), mass; atol=_exact(T) ? 0 : 1e-8)
+    K = FiniteKernel(dom(q), codom(q), mass; atol = _exact(T) ? 0 : 1.0e-8)
     return ValuedKernel(K, reward)
 end
 
@@ -1201,10 +1387,14 @@ end
 The expected utility of a pipeline with no input wires under fixed policies: the
 total of the reward table of [`evaluate`](@ref evaluate(::DecisionPipeline)).
 """
-function pipeline_value(p::DecisionPipeline; policies=nothing)
+function pipeline_value(p::DecisionPipeline; policies = nothing)
     isempty(p.inputs) ||
-        throw(PipelineStructureError("the pipeline has input wires $(p.inputs); plug " *
-                                     "values into them (`intervene`) or use `evaluate`"))
+        throw(
+        PipelineStructureError(
+            "the pipeline has input wires $(p.inputs); plug " *
+                "values into them (`intervene`) or use `evaluate`"
+        )
+    )
     return sum(evaluate(p; policies).reward)
 end
 
@@ -1228,47 +1418,77 @@ end
 function _normal_form_parts(p::DecisionPipeline, action, operation::Symbol)
     open = _open_policies(p)
     length(open) <= 1 ||
-        throw(PipelineStructureError("`$operation` reads a pipeline with one decision; " *
-                                     "this one has $(length(open)) open policy boxes " *
-                                     "($([s.name for s in open])). Bind all but one, or " *
-                                     "use `strategy_program`"))
+        throw(
+        PipelineStructureError(
+            "`$operation` reads a pipeline with one decision; " *
+                "this one has $(length(open)) open policy boxes " *
+                "($([s.name for s in open])). Bind all but one, or " *
+                "use `strategy_program`"
+        )
+    )
     beliefs = _belief_boxes(p)
     isempty(beliefs) &&
-        throw(PipelineStructureError("`$operation` needs a belief box: the states of " *
-                                     "the payoff table are the wires of the belief boxes"))
+        throw(
+        PipelineStructureError(
+            "`$operation` needs a belief box: the states of " *
+                "the payoff table are the wires of the belief boxes"
+        )
+    )
     if length(open) == 1
         policy = only(open)
-        (action === nothing || Symbol(action) == policy.out) ||
-            throw(PipelineStructureError("the open policy box sets `$(policy.out)`, not " *
-                                         "`$action`"))
+        policy_out = _box_out(policy)
+        (action === nothing || Symbol(action) == policy_out) ||
+            throw(
+            PipelineStructureError(
+                "the open policy box sets `$policy_out`, not " *
+                    "`$action`"
+            )
+        )
         isempty(p.inputs) ||
-            throw(PipelineStructureError("`$operation`: the pipeline has input wires " *
-                                         "$(p.inputs); plug values into them first"))
-        return (; action=policy.out, policy, observed=policy.ins, beliefs,
-                skip=vcat([b.name for b in beliefs], [policy.name]))
+            throw(
+            PipelineStructureError(
+                "`$operation`: the pipeline has input wires " *
+                    "$(p.inputs); plug values into them first"
+            )
+        )
+        return (;
+            action = policy_out, policy, observed = policy.ins, beliefs,
+            skip = vcat([b.name for b in beliefs], [policy.name]),
+        )
     end
     a = action === nothing ? (length(p.inputs) == 1 ? only(p.inputs) : nothing) :
         Symbol(action)
-    (a !== nothing && p.inputs == [a]) ||
-        throw(PipelineStructureError("`$operation` needs one decision: an open policy " *
-                                     "box, or the action as the only input wire (inputs " *
-                                     "are $(p.inputs))"))
-    return (; action=a, policy=nothing, observed=Symbol[], beliefs,
-            skip=[b.name for b in beliefs])
+    if a === nothing || p.inputs != [a]
+        throw(
+            PipelineStructureError(
+                "`$operation` needs one decision: an open policy " *
+                    "box, or the action as the only input wire (inputs " *
+                    "are $(p.inputs))"
+            )
+        )
+    end
+    return (;
+        action = a, policy = nothing, observed = Symbol[], beliefs,
+        skip = [b.name for b in beliefs],
+    )
 end
 
 function _joint_belief(p::DecisionPipeline, beliefs)
     length(beliefs) == 1 && return only(beliefs).table
     vectors = map(beliefs) do s
-        s.table isa Union{FiniteBelief,PointBelief} ||
-            throw(MonadMismatchError(:decision_problem, DistributionMonad(),
-                                     belief_monad(s.table),
-                                     "with several belief boxes each must be a single " *
-                                     "distribution (their joint is the product)"))
-        return _factor(s, _axis(p, s.out), :decision_problem)
+        s.table isa Union{FiniteBelief, PointBelief} ||
+            throw(
+            MonadMismatchError(
+                :decision_problem, DistributionMonad(),
+                belief_monad(s.table),
+                "with several belief boxes each must be a single " *
+                    "distribution (their joint is the product)"
+            )
+        )
+        return _factor(s, _axis(p, _box_out(s)), :decision_problem)
     end
     joint = reduce((a, b) -> vec(a .* permutedims(b)), vectors)
-    return FiniteBelief(_joint_labels(FiniteAxis[_axis(p, s.out) for s in beliefs]), joint)
+    return FiniteBelief(_joint_labels(FiniteAxis[_axis(p, _box_out(s)) for s in beliefs]), joint)
 end
 
 """
@@ -1290,15 +1510,23 @@ form, so a credal or scenario belief gives a problem for the robust rules.
 `baseline` names the no-intervention action and `feasible` filters the actions, as
 in `DecisionProblem`.
 """
-function decision_problem(p::DecisionPipeline; action=nothing, baseline=nothing,
-                          feasible=nothing)
+function decision_problem(
+        p::DecisionPipeline; action = nothing, baseline = nothing,
+        feasible = nothing
+    )
     nf = _normal_form_parts(p, action, :decision_problem)
-    state_wires = Symbol[b.out for b in nf.beliefs]
-    mass, reward = _accumulate(p, vcat([nf.action], state_wires), nf.skip,
-                               :decision_problem)
+    state_wires = Symbol[_box_out(b) for b in nf.beliefs]
+    mass, reward = _accumulate(
+        p, vcat([nf.action], state_wires), nf.skip,
+        :decision_problem
+    )
     all(isone, mass) ||
-        throw(PipelineStructureError("the pipeline is not a normalised model given " *
-                                     "the action and the states"))
+        throw(
+        PipelineStructureError(
+            "the pipeline is not a normalised model given " *
+                "the action and the states"
+        )
+    )
     action_axis = _axis(p, nf.action)
     Q = reshape(reward, length(action_axis), :)
     states = _joint_labels(FiniteAxis[_axis(p, w) for w in state_wires])
@@ -1322,12 +1550,12 @@ given action, state and observation must not depend on the observation) and thro
 [`PipelineStructureError`](@ref) otherwise: the hidden wire that the observation
 informs about should then be a belief box.
 """
-function observation_experiment(p::DecisionPipeline; action=nothing)
+function observation_experiment(p::DecisionPipeline; action = nothing)
     nf = _normal_form_parts(p, action, :observation_experiment)
-    state_wires = Symbol[b.out for b in nf.beliefs]
+    state_wires = Symbol[_box_out(b) for b in nf.beliefs]
     states = _joint_labels(FiniteAxis[_axis(p, w) for w in state_wires])
     if isempty(nf.observed)
-        return Experiment(ones(Int, 1, length(states)); signals=[:nothing_observed], states)
+        return Experiment(ones(Int, 1, length(states)); signals = [:nothing_observed], states)
     end
     keep = vcat(nf.observed, state_wires, [nf.action])
     mass, reward = _accumulate(p, keep, nf.skip, :observation_experiment)
@@ -1337,15 +1565,25 @@ function observation_experiment(p::DecisionPipeline; action=nothing)
     R = reshape(reward, nz, length(states), na)
     L = M[:, :, 1]
     all(a -> M[:, :, a] == L, 1:na) ||
-        throw(PipelineStructureError("the observation depends on the action that is " *
-                                     "chosen after it"))
+        throw(
+        PipelineStructureError(
+            "the observation depends on the action that is " *
+                "chosen after it"
+        )
+    )
     for a in 1:na, θ in axes(L, 2)
         values = [R[z, θ, a] / L[z, θ] for z in 1:nz if !iszero(L[z, θ])]
-        all(v -> isapprox(v, first(values); atol=_default_atol(eltype(values)) * 1000),
-            values) ||
-            throw(PipelineStructureError("the observation carries payoff-relevant " *
-                                         "information beyond the states: make the " *
-                                         "hidden wire it informs about a belief box"))
+        all(
+            v -> isapprox(v, first(values); atol = _default_atol(eltype(values)) * 1000),
+            values
+        ) ||
+            throw(
+            PipelineStructureError(
+                "the observation carries payoff-relevant " *
+                    "information beyond the states: make the " *
+                    "hidden wire it informs about a belief box"
+            )
+        )
     end
     signals = _joint_labels(FiniteAxis[_axis(p, w) for w in nf.observed])
     return Experiment(L; signals, states)
@@ -1362,9 +1600,9 @@ function value_with_information(p::DecisionPipeline)
 end
 select(r::RuleSelection, p::DecisionPipeline; kw...) = select(r, decision_problem(p); kw...)
 
-_clamp_nonneg_voi(val::Real, ::Real; extra_tol::Real=0.0) = val
-function _clamp_nonneg_voi(val::AbstractFloat, scale::Real; extra_tol::Real=0.0)
-    tol = max(64 * eps(typeof(val)), 1e-12, extra_tol) * max(one(val), abs(float(scale)))
+_clamp_nonneg_voi(val::Real, ::Real; extra_tol::Real = 0.0) = val
+function _clamp_nonneg_voi(val::AbstractFloat, scale::Real; extra_tol::Real = 0.0)
+    tol = max(64 * eps(typeof(val)), 1.0e-12, extra_tol) * max(one(val), abs(float(scale)))
     return (val < zero(val) && -tol <= val) ? zero(val) : val
 end
 
@@ -1391,14 +1629,16 @@ function value_of_information(p::DecisionPipeline)
     evsi_raw = informed - v0
     if evsi_raw isa AbstractFloat || evpi_raw isa AbstractFloat
         max_q = maximum(abs, problem.payoff.Q)
-        evsi_val = _clamp_nonneg_voi(evsi_raw, max(abs(informed), abs(v0), max_q);
-                                     extra_tol=1e-7)
+        evsi_val = _clamp_nonneg_voi(
+            evsi_raw, max(abs(informed), abs(v0), max_q);
+            extra_tol = 1.0e-7
+        )
         evpi_val = _clamp_nonneg_voi(evpi_raw, max(abs(perfect), abs(v0), max_q))
     else
         evsi_val = evsi_raw
         evpi_val = evpi_raw
     end
-    return (; act_now=v0, informed, evsi=evsi_val, perfect, evpi=evpi_val)
+    return (; act_now = v0, informed, evsi = evsi_val, perfect, evpi = evpi_val)
 end
 
 # Provenance
@@ -1418,7 +1658,7 @@ function _ancestors(specs::Vector{_BoxSpec}, targets::Vector{Symbol})
     end
     for t in targets
         haskey(byname, t) ? visit(byname[t]) :
-        haskey(producer, t) ? visit(producer[t]) : nothing
+            haskey(producer, t) ? visit(producer[t]) : nothing
     end
     return seen
 end
@@ -1433,13 +1673,13 @@ reads, each as `(name, kind, inputs, output, bound, error)`. Without `target` th
 targets are the utility boxes, so the result is everything the expected utility
 depends on: the boxes whose errors enter [`fidelity_bound`](@ref).
 """
-function box_provenance(p::DecisionPipeline, target=nothing)
+function box_provenance(p::DecisionPipeline, target = nothing)
     specs = _specs(p)
     targets = target === nothing ? Symbol[s.name for s in specs if s.kind === :utility] :
-              Symbol[Symbol(target)]
+        Symbol[Symbol(target)]
     if target !== nothing
         known = any(s -> s.name == targets[1], specs) ||
-                any(a -> a.name == targets[1], _axes(p))
+            any(a -> a.name == targets[1], _axes(p))
         known || throw(PipelineStructureError("the pipeline has no box or wire `$target`"))
     end
     seen = _ancestors(specs, targets)
@@ -1466,16 +1706,22 @@ error), its compositional fidelity summary ([`utility_range`](@ref),
 [`total_error`](@ref), [`fidelity_bound`](@ref)), and its immutable rewrite
 [`history`](@ref) of [`PipelineEvent`](@ref)s.
 """
-function pipeline_card(io::IO, p::DecisionPipeline;
-                       title::AbstractString="Decision pipeline")
+function pipeline_card(
+        io::IO, p::DecisionPipeline;
+        title::AbstractString = "Decision pipeline"
+    )
     println(io, "# Pipeline card: ", title)
     println(io)
     println(io, "## Interface")
     println(io)
-    println(io, "- Inputs: ",
-            isempty(p.inputs) ? "*none*" : join(string.("`", p.inputs, "`"), ", "))
-    println(io, "- Outputs: ",
-            isempty(p.outputs) ? "*none*" : join(string.("`", p.outputs, "`"), ", "))
+    println(
+        io, "- Inputs: ",
+        isempty(p.inputs) ? "*none*" : join(string.("`", p.inputs, "`"), ", ")
+    )
+    println(
+        io, "- Outputs: ",
+        isempty(p.outputs) ? "*none*" : join(string.("`", p.outputs, "`"), ", ")
+    )
     println(io)
     wires = pipeline_wires(p)
     if isempty(wires)
@@ -1499,8 +1745,10 @@ function pipeline_card(io::IO, p::DecisionPipeline;
         for b in boxes
             in_str = isempty(b.inputs) ? "I" : join(string.("`", b.inputs, "`"), ", ")
             out_str = b.output === nothing ? "ℝ" : string("`", b.output, "`")
-            println(io, "| `", b.name, "` | `", b.kind, "` | ", in_str, " | ", out_str,
-                    " | ", b.bound ? "yes" : "open", " | ", b.error, " |")
+            println(
+                io, "| `", b.name, "` | `", b.kind, "` | ", in_str, " | ", out_str,
+                " | ", b.bound ? "yes" : "open", " | ", b.error, " |"
+            )
         end
     end
     println(io)
@@ -1520,16 +1768,18 @@ function pipeline_card(io::IO, p::DecisionPipeline;
         for (step, e) in enumerate(p.history)
             in_str = isempty(e.inputs) ? "" : join(string.("`", e.inputs, "`"), ", ")
             eb_str = e.error_bound === nothing ? "" : string(e.error_bound)
-            println(io, "| ", step, " | ", e.time, " | `", e.kind, "` | `", e.target,
-                    "` | ", in_str, " | ", eb_str, " | ", isempty(e.note) ? "" : e.note,
-                    " |")
+            println(
+                io, "| ", step, " | ", e.time, " | `", e.kind, "` | `", e.target,
+                "` | ", in_str, " | ", eb_str, " | ", isempty(e.note) ? "" : e.note,
+                " |"
+            )
         end
     end
     return nothing
 end
 
-function pipeline_card(p::DecisionPipeline; title::AbstractString="Decision pipeline")
-    return sprint(io -> pipeline_card(io, p; title=title))
+function pipeline_card(p::DecisionPipeline; title::AbstractString = "Decision pipeline")
+    return sprint(io -> pipeline_card(io, p; title = title))
 end
 
 # Conversion to CategoricalInfluenceDiagrams
@@ -1557,40 +1807,58 @@ function open_influence_diagram(p::DecisionPipeline)
     axes = _axes(p)
     axis = Dict(a.name => a for a in axes)
     specs = _specs(p)
-    mechanisms = Pair{Symbol,Any}[]
-    decisions = Pair{Symbol,Any}[]
-    utility_scopes = Pair{Symbol,Any}[]
-    kernels = Dict{Symbol,FiniteKernel}()
-    utilities = Dict{Symbol,IDs.AbstractUtility}()
-    policies = Dict{Symbol,IDs.AbstractPolicy}()
+    mechanisms = Pair{Symbol, Any}[]
+    decisions = Pair{Symbol, Any}[]
+    utility_scopes = Pair{Symbol, Any}[]
+    kernels = Dict{Symbol, FiniteKernel}()
+    utilities = Dict{Symbol, IDs.AbstractUtility}()
+    policies = Dict{Symbol, IDs.AbstractPolicy}()
     for s in specs
         ins = FiniteAxis[axis[w] for w in s.ins]
         if s.kind === :utility
             push!(utility_scopes, s.name => Tuple(s.ins))
             utilities[s.name] = IDs.TabularUtility(ins, Float64.(s.table))
         elseif s.kind === :policy
-            push!(decisions, s.out => Tuple(s.ins))
+            out = _box_out(s)
+            push!(decisions, out => Tuple(s.ins))
             s.table === nothing && continue
             all(x -> iszero(x) || isone(x), s.table) ||
-                throw(ArgumentError("the policy of box `$(s.name)` is not " *
-                                    "deterministic; only deterministic policies are " *
-                                    "converted"))
-            labels = [axis[s.out].labels[findfirst(isone,
-                                                   view(s.table, :, Tuple(ci)...))]
-                      for ci in CartesianIndices(Tuple(length(a) for a in ins))]
-            policies[s.out] = IDs.DeterministicPolicy(s.out, ins, axis[s.out], labels)
+                throw(
+                ArgumentError(
+                    "the policy of box `$(s.name)` is not " *
+                        "deterministic; only deterministic policies are " *
+                        "converted"
+                )
+            )
+            labels = [
+                axis[out].labels[
+                    findfirst(
+                        isone,
+                        view(s.table, :, Tuple(ci)...)
+                    ),
+                ]
+                    for ci in CartesianIndices(Tuple(length(a) for a in ins))
+            ]
+            policies[out] = IDs.DeterministicPolicy(out, ins, axis[out], labels)
         else
-            push!(mechanisms, s.out => Tuple(s.ins))
-            table = Float64.(_factor(s, axis[s.out], :open_influence_diagram))
-            shape = (length(axis[s.out]), (length(a) for a in ins)...)
-            kernels[s.out] = FiniteKernel(FiniteSpace(ins), FiniteSpace(axis[s.out]),
-                                          reshape(table, shape))
+            out = _box_out(s)
+            push!(mechanisms, out => Tuple(s.ins))
+            table = Float64.(_factor(s, axis[out], :open_influence_diagram))
+            shape = (length(axis[out]), (length(a) for a in ins)...)
+            kernels[out] = FiniteKernel(
+                FiniteSpace(ins), FiniteSpace(axis[out]),
+                reshape(table, shape)
+            )
         end
     end
-    id = IDs.influence_diagram((a.name => a.labels for a in axes)...; mechanisms,
-                               decisions, utilities=utility_scopes, closed=false)
+    id = IDs.influence_diagram(
+        (a.name => a.labels for a in axes)...; mechanisms,
+        decisions, utilities = utility_scopes, closed = false
+    )
     read = Set(w for s in specs if s.kind === :policy for w in s.ins)
-    diagram = Open(id; inputs=p.inputs, outputs=p.outputs,
-                   observed=(; inputs=[w for w in p.inputs if w in read]))
-    return (; diagram, kernels, utilities, strategy=IDs.Strategy(policies))
+    diagram = Open(
+        id; inputs = p.inputs, outputs = p.outputs,
+        observed = (; inputs = [w for w in p.inputs if w in read])
+    )
+    return (; diagram, kernels, utilities, strategy = IDs.Strategy(policies))
 end

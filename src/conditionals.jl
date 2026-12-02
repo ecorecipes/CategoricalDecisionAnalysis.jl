@@ -60,20 +60,22 @@ with zero-probability evidence as a value. Fields:
   a sub-stochastic kernel `Z ⇸ Θ`, total exactly on the support of the evidence.
 - `states`, `signals`: labels, when the inputs carried them (`nothing` otherwise).
 """
-struct BayesianInverse{T<:Real}
+struct BayesianInverse{T <: Real}
     prior::Vector{T}
     channel::Matrix{T}
     joint::Matrix{T}
     evidence::Vector{T}
     inverse::Matrix{T}
-    states::Union{Nothing,Vector{Symbol}}
-    signals::Union{Nothing,Vector{Symbol}}
+    states::Union{Nothing, Vector{Symbol}}
+    signals::Union{Nothing, Vector{Symbol}}
 end
 
 function Base.show(io::IO, b::BayesianInverse)
-    return print(io, "BayesianInverse(", size(b.channel, 2), " states, ",
-                 size(b.channel, 1), " signals, ", count(iszero, b.evidence),
-                 " of probability zero)")
+    return print(
+        io, "BayesianInverse(", size(b.channel, 2), " states, ",
+        size(b.channel, 1), " signals, ", count(iszero, b.evidence),
+        " of probability zero)"
+    )
 end
 
 """
@@ -103,18 +105,24 @@ julia> inv.inverse == [6//7 3//11 0; 1//7 8//11 0]   # the third column is zero
 true
 ```
 """
-function bayesian_inverse(prior::AbstractVector{<:Real}, channel::AbstractMatrix{<:Real};
-                          states=nothing, signals=nothing)
+function bayesian_inverse(
+        prior::AbstractVector{<:Real}, channel::AbstractMatrix{<:Real};
+        states = nothing, signals = nothing
+    )
     size(channel, 2) == length(prior) ||
-        throw(ArgumentError("the channel has $(size(channel, 2)) columns for a prior " *
-                            "on $(length(prior)) states"))
+        throw(
+        ArgumentError(
+            "the channel has $(size(channel, 2)) columns for a prior " *
+                "on $(length(prior)) states"
+        )
+    )
     all(>=(0), prior) || throw(ArgumentError("the prior has a negative entry"))
     all(>=(0), channel) || throw(ArgumentError("the channel has a negative entry"))
     T = typeof(one(promote_type(eltype(prior), eltype(channel))) / one(eltype(prior)))
     p = convert(Vector{T}, prior)
     L = convert(Matrix{T}, channel)
     joint = L .* permutedims(p)
-    evidence = vec(sum(joint; dims=2))
+    evidence = vec(sum(joint; dims = 2))
     inverse = zeros(T, length(p), size(L, 1))
     for z in axes(L, 1)
         _, inverse[:, z] = normalize_mass(view(joint, z, :))
@@ -124,10 +132,16 @@ end
 
 function bayesian_inverse(prior::FiniteBelief, experiment::Experiment)
     experiment.states === nothing || experiment.states == prior.states ||
-        throw(LabelMismatchError("states of the prior and the experiment", prior.states,
-                                 experiment.states))
-    return bayesian_inverse(prior.probabilities, experiment.likelihood; states=prior.states,
-                            signals=experiment.signals)
+        throw(
+        LabelMismatchError(
+            "states of the prior and the experiment", prior.states,
+            experiment.states
+        )
+    )
+    return bayesian_inverse(
+        prior.probabilities, experiment.likelihood; states = prior.states,
+        signals = experiment.signals
+    )
 end
 
 function bayesian_inverse(prior::FiniteKernel, channel::FiniteKernel)
@@ -172,11 +186,21 @@ evidence of the first (`ArgumentError` otherwise).
 """
 function inverse_compose(first::BayesianInverse, second::BayesianInverse)
     length(second.prior) == length(first.evidence) ||
-        throw(ArgumentError("the second inversion is over $(length(second.prior)) " *
-                            "states and the first has $(length(first.evidence)) signals"))
-    all(a -> isapprox(a[1], a[2]; atol=_default_atol(typeof(a[1]))),
-        zip(second.prior, first.evidence)) ||
-        throw(ArgumentError("the second inversion must be taken against the evidence " *
-                            "of the first (the pushed prior)"))
+        throw(
+        ArgumentError(
+            "the second inversion is over $(length(second.prior)) " *
+                "states and the first has $(length(first.evidence)) signals"
+        )
+    )
+    all(
+        a -> isapprox(a[1], a[2]; atol = _default_atol(typeof(a[1]))),
+        zip(second.prior, first.evidence)
+    ) ||
+        throw(
+        ArgumentError(
+            "the second inversion must be taken against the evidence " *
+                "of the first (the pushed prior)"
+        )
+    )
     return first.inverse * second.inverse
 end

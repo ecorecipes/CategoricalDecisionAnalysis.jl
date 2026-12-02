@@ -11,20 +11,32 @@
     k(m, n) = rational_kernel(rng, m, n)
 
     function build()
-        return decision_pipeline(belief_box(:prior, st, rational_probabilities(rng, 2)),
-                                 belief_box(:sky, other, rational_probabilities(rng, 2)),
-                                 channel_box(:survey, st, sig, k(2, 2)),
-                                 channel_box(:static, other, noise, k(2, 2)),
-                                 policy_box(:manager, (), act),
-                                 consequence_box(:model, (act, st), late,
-                                                 reshape(reduce(hcat,
-                                                                [rational_probabilities(rng,
-                                                                                        2)
-                                                                 for _ in 1:4]), 2, 2, 2)),
-                                 utility_box(:animals, late, rand(rng, 0:30, 2)))
+        return decision_pipeline(
+            belief_box(:prior, st, rational_probabilities(rng, 2)),
+            belief_box(:sky, other, rational_probabilities(rng, 2)),
+            channel_box(:survey, st, sig, k(2, 2)),
+            channel_box(:static, other, noise, k(2, 2)),
+            policy_box(:manager, (), act),
+            consequence_box(
+                :model, (act, st), late,
+                reshape(
+                    reduce(
+                        hcat,
+                        [
+                            rational_probabilities(
+                                rng,
+                                2
+                            )
+                                for _ in 1:4
+                        ]
+                    ), 2, 2, 2
+                )
+            ),
+            utility_box(:animals, late, rand(rng, 0:30, 2))
+        )
     end
     gain(p, wire) = solve_policy_program(with_observation(p, :manager, wire)).value -
-                    solve_policy_program(p).value
+        solve_policy_program(p).value
 
     p = build()
     @test observation_can_matter(p, :state)        # the state drives the outcome
@@ -55,9 +67,11 @@
     end
 
     @testset "true is a possibility, not a promise" begin
-        flat = decision_pipeline(belief_box(:prior, st, [1 // 2, 1 // 2]),
-                                 policy_box(:manager, (), act),
-                                 utility_box(:animals, (act, st), [5 5; 3 3]))
+        flat = decision_pipeline(
+            belief_box(:prior, st, [1 // 2, 1 // 2]),
+            policy_box(:manager, (), act),
+            utility_box(:animals, (act, st), [5 5; 3 3])
+        )
         @test observation_can_matter(flat, :state)
         @test gain(flat, :state) == 0                # one action is best in every state
     end
@@ -65,32 +79,42 @@
     @testset "explaining away: a collider opened by what is already observed" begin
         # signal = f(state, weather): once the signal is read, the weather tells about
         # the state.
-        joint = reshape(reduce(hcat, [rational_probabilities(rng, 2) for _ in 1:4]), 2, 2,
-                        2)
-        q = decision_pipeline(belief_box(:prior, st, [1 // 2, 1 // 2]),
-                              belief_box(:sky, other, [1 // 2, 1 // 2]),
-                              channel_box(:survey, (st, other), sig, joint),
-                              policy_box(:manager, sig, act),
-                              utility_box(:animals, (act, st), [10 0; 4 4]))
+        joint = reshape(
+            reduce(hcat, [rational_probabilities(rng, 2) for _ in 1:4]), 2, 2,
+            2
+        )
+        q = decision_pipeline(
+            belief_box(:prior, st, [1 // 2, 1 // 2]),
+            belief_box(:sky, other, [1 // 2, 1 // 2]),
+            channel_box(:survey, (st, other), sig, joint),
+            policy_box(:manager, sig, act),
+            utility_box(:animals, (act, st), [10 0; 4 4])
+        )
         @test observation_can_matter(q, :weather)
         @test gain(q, :weather) >= 0
         # without the signal the weather is separated from the payoff by the collider
-        blind = decision_pipeline(belief_box(:prior, st, [1 // 2, 1 // 2]),
-                                  belief_box(:sky, other, [1 // 2, 1 // 2]),
-                                  channel_box(:survey, (st, other), sig, joint),
-                                  policy_box(:manager, (), act),
-                                  utility_box(:animals, (act, st), [10 0; 4 4]))
+        blind = decision_pipeline(
+            belief_box(:prior, st, [1 // 2, 1 // 2]),
+            belief_box(:sky, other, [1 // 2, 1 // 2]),
+            channel_box(:survey, (st, other), sig, joint),
+            policy_box(:manager, (), act),
+            utility_box(:animals, (act, st), [10 0; 4 4])
+        )
         @test !observation_can_matter(blind, :weather)
         @test gain(blind, :weather) == 0
     end
 
     @testset "errors" begin
         @test_throws PipelineStructureError observation_can_matter(p, :nowhere)
-        @test_throws PipelineStructureError observation_can_matter(bind_policy(p,
-                                                                               :manager => :none),
-                                                                   :state)
-        @test_throws PipelineStructureError observation_can_matter(p, :state; box=:survey)
-        @test observation_can_matter(p, :state; box=:manager)
+        @test_throws PipelineStructureError observation_can_matter(
+            bind_policy(
+                p,
+                :manager => :none
+            ),
+            :state
+        )
+        @test_throws PipelineStructureError observation_can_matter(p, :state; box = :survey)
+        @test observation_can_matter(p, :state; box = :manager)
         @test_throws PipelineStructureError with_observation(p, :survey, :state)
         @test_throws PipelineStructureError with_observation(p, :manager, :outcome)
         bound = with_observation(bind_policy(p, :manager => :none), :manager, :signal)

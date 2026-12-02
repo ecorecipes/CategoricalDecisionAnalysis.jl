@@ -38,8 +38,10 @@ struct MonadMismatchError <: CategoricalDecisionAnalysisError
 end
 
 function Base.showerror(io::IO, e::MonadMismatchError)
-    return print(io, "MonadMismatchError: `", e.operation, "` expected ", e.expected,
-                 " and got ", e.got, ": ", e.msg)
+    return print(
+        io, "MonadMismatchError: `", e.operation, "` expected ", e.expected,
+        " and got ", e.got, ": ", e.msg
+    )
 end
 
 """
@@ -60,10 +62,12 @@ struct BackwardInductionError <: CategoricalDecisionAnalysisError
 end
 
 function Base.showerror(io::IO, e::BackwardInductionError)
-    return print(io, "BackwardInductionError: `", e.criterion,
-                 "` does not admit backward induction: ", e.reason,
-                 ". Use `policy_search` for the exact optimum of the criterion applied " *
-                 "to the whole problem.")
+    return print(
+        io, "BackwardInductionError: `", e.criterion,
+        "` does not admit backward induction: ", e.reason,
+        ". Use `policy_search` for the exact optimum of the criterion applied " *
+            "to the whole problem."
+    )
 end
 
 """
@@ -92,15 +96,17 @@ the two things that should have been equal.
 """
 struct WireMismatchError <: CategoricalDecisionAnalysisError
     operation::Symbol
-    wire::Union{Nothing,Symbol}
+    wire::Union{Nothing, Symbol}
     expected::Any
     got::Any
 end
 
 function Base.showerror(io::IO, e::WireMismatchError)
     what = e.wire === nothing ? "the interfaces" : "wire `$(e.wire)`"
-    return print(io, "WireMismatchError: `", e.operation, "` cannot join ", what,
-                 ": expected ", e.expected, ", got ", e.got)
+    return print(
+        io, "WireMismatchError: `", e.operation, "` cannot join ", what,
+        ": expected ", e.expected, ", got ", e.got
+    )
 end
 
 """
@@ -118,8 +124,10 @@ struct UnboundBoxError <: CategoricalDecisionAnalysisError
 end
 
 function Base.showerror(io::IO, e::UnboundBoxError)
-    return print(io, "UnboundBoxError: `", e.operation, "` needs a table for the ",
-                 e.kind, " box `", e.box, "`, which has none")
+    return print(
+        io, "UnboundBoxError: `", e.operation, "` needs a table for the ",
+        e.kind, " box `", e.box, "`, which has none"
+    )
 end
 
 """

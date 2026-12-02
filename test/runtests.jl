@@ -2,9 +2,9 @@ using Test
 using CategoricalDecisionAnalysis
 using Random: Xoshiro
 using FiniteKernels: FiniteKernels, FiniteAxis, FiniteKernel, FiniteSpace, compose_kernel,
-                     kernel_matrix, random_kernel, tensor_kernel
+    kernel_matrix, random_kernel, tensor_kernel
 using CategoricalInfluenceDiagrams: CategoricalInfluenceDiagrams, RewardKernel,
-                                    contextual_optimize, continuation_value, interpret
+    contextual_optimize, continuation_value, interpret
 using JuMP: JuMP
 using CDDLib: CDDLib
 using HiGHS: HiGHS
@@ -34,4 +34,5 @@ include("helpers.jl")
     include("test_errors.jl")
     include("test_docstrings.jl")
     include("test_aqua.jl")
+    include("test_jet.jl")
 end

@@ -33,25 +33,33 @@ selection function that ignores `q` and returns its law
 covers both is what lets [`selection_product`](@ref) express a decision followed by
 a chance node.
 """
-struct SelectionFunction{M<:UncertaintyMonad,A<:StructureMap,F}
+struct SelectionFunction{M <: UncertaintyMonad, A <: StructureMap, F}
     name::Symbol
     points::Vector{Any}
     monad::M
     algebra::A
     choose::F
-    function SelectionFunction(name::Symbol, points::AbstractVector, monad::M, algebra::A,
-                               choose::F) where {M<:UncertaintyMonad,A<:StructureMap,F}
+    function SelectionFunction(
+            name::Symbol, points::AbstractVector, monad::M, algebra::A,
+            choose::F
+        ) where {M <: UncertaintyMonad, A <: StructureMap, F}
         isempty(points) && throw(ArgumentError("a selection function needs a point"))
         monad_of(algebra) == monad ||
-            throw(MonadMismatchError(:SelectionFunction, monad, monad_of(algebra),
-                                     "the structure map is not of the monad"))
-        return new{M,A,F}(name, collect(Any, points), monad, algebra, choose)
+            throw(
+            MonadMismatchError(
+                :SelectionFunction, monad, monad_of(algebra),
+                "the structure map is not of the monad"
+            )
+        )
+        return new{M, A, F}(name, collect(Any, points), monad, algebra, choose)
     end
 end
 
 function Base.show(io::IO, ε::SelectionFunction)
-    return print(io, "SelectionFunction(", ε.name, ", ", length(ε.points), " points, ",
-                 nameof(typeof(ε.monad)), ", ", nameof(typeof(ε.algebra)), ")")
+    return print(
+        io, "SelectionFunction(", ε.name, ", ", length(ε.points), " points, ",
+        nameof(typeof(ε.monad)), ", ", nameof(typeof(ε.algebra)), ")"
+    )
 end
 
 """
@@ -99,8 +107,10 @@ as in DecisionAnalysis. With `ties = :all`, for the [`PowersetMonad`](@ref) only
 returns every maximiser as a [`FiniteSubset`](@ref) (the set-valued variant; the
 algebra defaults to [`SupremumAlgebra`](@ref)). Its quantifier is the maximum.
 """
-function argmax_selection(points::AbstractVector; monad::UncertaintyMonad=IdentityMonad(),
-                          algebra::StructureMap=_argmax_algebra(monad), ties::Symbol=:first)
+function argmax_selection(
+        points::AbstractVector; monad::UncertaintyMonad = IdentityMonad(),
+        algebra::StructureMap = _argmax_algebra(monad), ties::Symbol = :first
+    )
     return _extremum_selection(:argmax, points, monad, algebra, ties, >)
 end
 _argmax_algebra(M::UncertaintyMonad) = default_algebra(M)
@@ -112,8 +122,10 @@ _argmax_algebra(::PowersetMonad) = SupremumAlgebra()
 The selection function "a point where the effect is smallest", as
 [`argmax_selection`](@ref); used on losses such as regret.
 """
-function argmin_selection(points::AbstractVector; monad::UncertaintyMonad=IdentityMonad(),
-                          algebra::StructureMap=default_algebra(monad), ties::Symbol=:first)
+function argmin_selection(
+        points::AbstractVector; monad::UncertaintyMonad = IdentityMonad(),
+        algebra::StructureMap = default_algebra(monad), ties::Symbol = :first
+    )
     return _extremum_selection(:argmin, points, monad, algebra, ties, <)
 end
 
@@ -121,8 +133,12 @@ function _extremum_selection(name, points, monad, algebra, ties, better)
     ties in (:first, :all) ||
         throw(ArgumentError("`ties` must be :first or :all, got :$ties"))
     ties === :all && !(monad isa PowersetMonad) &&
-        throw(ArgumentError("`ties = :all` returns a set of points and needs the " *
-                            "PowersetMonad"))
+        throw(
+        ArgumentError(
+            "`ties = :all` returns a set of points and needs the " *
+                "PowersetMonad"
+        )
+    )
     pts = collect(Any, points)
     choose = if ties === :first
         q -> monad_unit(monad, first(_best_points(pts, q, better)))
@@ -141,9 +157,11 @@ payoffs. Its quantifier is the structure map applied to the effect: the expectat
 for a distribution, the worst case for a set under the [`InfimumAlgebra`](@ref).
 `monad` defaults to the one `value` is a value of.
 """
-function constant_selection(points::AbstractVector, value;
-                            monad::UncertaintyMonad=_value_monad(value),
-                            algebra::StructureMap=default_algebra(monad))
+function constant_selection(
+        points::AbstractVector, value;
+        monad::UncertaintyMonad = _value_monad(value),
+        algebra::StructureMap = default_algebra(monad)
+    )
     for x in _outcomes(monad, value)
         any(isequal(x), points) ||
             throw(ArgumentError("the value contains $x, which is not one of the points"))
@@ -193,23 +211,27 @@ julia> select(selection_product(first_move, second_move), xy -> worth[xy])
 function selection_product(ε::SelectionFunction, δ)
     family = δ isa SelectionFunction ? (_ -> δ) : δ
     M, α = ε.monad, ε.algebra
-    members = Dict{Any,SelectionFunction}()
+    members = Dict{Any, SelectionFunction}()
     function member(x)
         return get!(members, x) do
             d = family(x)
             d isa SelectionFunction ||
                 throw(ArgumentError("the family must return a SelectionFunction"))
             (d.monad == M && d.algebra == α) ||
-                throw(MonadMismatchError(:selection_product, (M, α),
-                                         (d.monad, d.algebra),
-                                         "the factors of a product share one monad " *
-                                         "and one structure map"))
+                throw(
+                MonadMismatchError(
+                    :selection_product, (M, α),
+                    (d.monad, d.algebra),
+                    "the factors of a product share one monad " *
+                        "and one structure map"
+                )
+            )
             return d
         end
     end
     points = Any[(x, y) for x in ε.points for y in member(x).points]
     function choose(q)
-        replies = Dict{Any,Any}()
+        replies = Dict{Any, Any}()
         reply(x) = get!(() -> select(member(x), y -> q((x, y))), replies, x)
         f(x) = α(monad_map(M, y -> q((x, y)), reply(x)))
         return monad_bind(M, select(ε, f), x -> monad_map(M, y -> (x, y), reply(x)))
@@ -245,12 +267,12 @@ equal those of DecisionAnalysis's `decide` for the same rule, which the test sui
 checks for every rule on random problems; the two computations share no code beyond
 the linear-programme solver used for E-admissibility.
 """
-struct RuleSelection{A<:Union{Nothing,StructureMap}}
+struct RuleSelection{A <: Union{Nothing, StructureMap}}
     name::Symbol
     transform::Symbol
     algebra::A
     selector::Any
-    scenarios::Union{Nothing,Vector{Symbol}}
+    scenarios::Union{Nothing, Vector{Symbol}}
     uniform::Bool
 end
 function RuleSelection(name, transform, algebra, selector, scenarios)
@@ -258,10 +280,12 @@ function RuleSelection(name, transform, algebra, selector, scenarios)
 end
 
 function Base.show(io::IO, r::RuleSelection)
-    return print(io, "RuleSelection(", r.name, ": transform = ", r.transform,
-                 ", algebra = ",
-                 r.algebra === nothing ? "expectations over the credal set" :
-                 nameof(typeof(r.algebra)), ", selector = ", r.selector, ")")
+    return print(
+        io, "RuleSelection(", r.name, ": transform = ", r.transform,
+        ", algebra = ",
+        r.algebra === nothing ? "expectations over the credal set" :
+            nameof(typeof(r.algebra)), ", selector = ", r.selector, ")"
+    )
 end
 
 """
@@ -302,63 +326,83 @@ julia> select(rule_selection(; algebra=InfimumAlgebra(), transform=:regret), p) 
 """
 function rule_selection(rule::DecisionRule)
     transform = rule.metric.transform isa IdentityTransform ? :identity :
-                rule.metric.transform isa RegretTransform ? :regret : :relative_regret
+        rule.metric.transform isa RegretTransform ? :regret : :relative_regret
     selector = rule.selector isa Optimize ? :optimize : (:threshold, rule.selector.level)
     laplace = rule.metric.summary isa Laplace
     algebra = laplace ? ExpectationAlgebra() : structure_map(rule.metric.summary)
-    return RuleSelection(rule.name, transform, algebra, selector, rule.metric.scenarios,
-                         laplace)
+    return RuleSelection(
+        rule.name, transform, algebra, selector, rule.metric.scenarios,
+        laplace
+    )
 end
 function rule_selection(::EAdmissible)
-    return RuleSelection(:EAdmissible, :identity, nothing,
-                         :e_admissible, nothing)
+    return RuleSelection(
+        :EAdmissible, :identity, nothing,
+        :e_admissible, nothing
+    )
 end
 rule_selection(::Maximal) = RuleSelection(:Maximal, :identity, nothing, :maximal, nothing)
 function rule_selection(::IntervalDominance)
-    return RuleSelection(:IntervalDominance, :identity, nothing, :interval_dominance,
-                         nothing)
+    return RuleSelection(
+        :IntervalDominance, :identity, nothing, :interval_dominance,
+        nothing
+    )
 end
 function rule_selection(r::StochasticDominance)
-    return RuleSelection(:StochasticDominance, :identity, nothing,
-                         (:stochastic_dominance, r.order), nothing)
+    return RuleSelection(
+        :StochasticDominance, :identity, nothing,
+        (:stochastic_dominance, r.order), nothing
+    )
 end
-function rule_selection(; algebra, selector=:optimize, transform::Symbol=:identity,
-                        name::Symbol=:custom, scenarios=nothing, uniform::Bool=false)
+function rule_selection(;
+        algebra, selector = :optimize, transform::Symbol = :identity,
+        name::Symbol = :custom, scenarios = nothing, uniform::Bool = false
+    )
     transform in (:identity, :regret, :relative_regret) ||
-        throw(ArgumentError("`transform` must be :identity, :regret or " *
-                            ":relative_regret, got :$transform"))
+        throw(
+        ArgumentError(
+            "`transform` must be :identity, :regret or " *
+                ":relative_regret, got :$transform"
+        )
+    )
     _check_selector(selector)
     laplace = uniform || algebra isa Laplace
-    return RuleSelection(name, transform,
-                         algebra isa Laplace ? ExpectationAlgebra() :
-                         structure_map(algebra),
-                         selector, scenarios === nothing ? nothing : Symbol.(scenarios),
-                         laplace)
+    return RuleSelection(
+        name, transform,
+        algebra isa Laplace ? ExpectationAlgebra() :
+            structure_map(algebra),
+        selector, scenarios === nothing ? nothing : Symbol.(scenarios),
+        laplace
+    )
 end
 
 function _check_selector(s)
     s === :optimize && return nothing
-    s isa Tuple{Symbol,Real} && s[1] === :threshold && return nothing
+    s isa Tuple{Symbol, Real} && s[1] === :threshold && return nothing
     return throw(ArgumentError("`selector` must be :optimize or (:threshold, level), got $s"))
 end
 
 function admits_backward_induction(r::RuleSelection)
     return r.transform === :identity &&
-           r.selector === :optimize && !r.uniform &&
-           r.algebra !== nothing &&
-           admits_backward_induction(r.algebra)
+        r.selector === :optimize && !r.uniform &&
+        r.algebra !== nothing &&
+        admits_backward_induction(r.algebra)
 end
 
 _rule_sense(r::RuleSelection) = r.transform === :identity ? :max : :min
 
 function _transformed(r::RuleSelection, Q::AbstractMatrix)
     r.transform === :identity && return Q
-    best = maximum(Q; dims=1)
+    best = maximum(Q; dims = 1)
     r.transform === :regret && return best .- Q
     j = findfirst(iszero, best)
     j === nothing ||
-        throw(ArgumentError("relative regret is undefined: the best payoff in column " *
-                            "$(j[2]) of the table is zero"))
+        throw(
+        ArgumentError(
+            "relative regret is undefined: the best payoff in column " *
+                "$(j[2]) of the table is zero"
+        )
+    )
     return (best .- Q) ./ abs.(best)
 end
 
@@ -369,7 +413,7 @@ _allowed_states(b::PointBelief, states) = [b.state]
 _allowed_states(::AbstractBelief, states) = states
 
 _tie_rtol(::Type{T}) where {T} = _exact(T) ? 0 : sqrt(eps(float(T)))
-_tie_tolerance(x, atol, rtol) = max(atol, rtol * maximum(abs, x; init=zero(rtol)))
+_tie_tolerance(x, atol, rtol) = max(atol, rtol * maximum(abs, x; init = zero(rtol)))
 
 """
     rule_scores(r::RuleSelection, problem::DecisionProblem) -> Vector
@@ -392,9 +436,13 @@ function rule_scores(r::RuleSelection, problem::DecisionProblem)
     T = monad_of(r.algebra)
     if r.uniform
         p.belief isa SampleBelief &&
-            throw(BeliefFormError(:Laplace, :SampleBelief,
-                                  "an unweighted mean over the draws ignores their " *
-                                  "weights; use the expectation"))
+            throw(
+            BeliefFormError(
+                :Laplace, :SampleBelief,
+                "an unweighted mean over the draws ignores their " *
+                    "weights; use the expectation"
+            )
+        )
         uniform = FiniteDistribution(allowed, fill(1 // length(allowed), length(allowed)))
         m = T isa DistributionMonad ? uniform :
             monad_morphism(DistributionMonad(), T)(uniform)
@@ -402,8 +450,10 @@ function rule_scores(r::RuleSelection, problem::DecisionProblem)
         m = belief_value(p.belief, T; states)
     end
     sign = _rule_sense(r) === :max ? 1 : -1
-    return [sign * r.algebra(monad_map(T, θ -> sign * M[a, column[θ]], m))
-            for a in axes(M, 1)]
+    return [
+        sign * r.algebra(monad_map(T, θ -> sign * M[a, column[θ]], m))
+            for a in axes(M, 1)
+    ]
 end
 
 # Expected utility of each feasible action at each generator of the belief, read as a
@@ -414,35 +464,49 @@ function _generator_expectations(problem::DecisionProblem)
     column = Dict(s => j for (j, s) in enumerate(states))
     Q = problem.payoff.Q[problem.feasible, :]
     E = ExpectationAlgebra()
-    return [E(monad_map(DistributionMonad(), θ -> Q[a, column[θ]], g))
-            for a in axes(Q, 1), g in c.generators]
+    return [
+        E(monad_map(DistributionMonad(), θ -> Q[a, column[θ]], g))
+            for a in axes(Q, 1), g in c.generators
+    ]
 end
 
 # E-admissibility of row `a` of `E` (expected utilities by action and generator): the
 # optimum of  max t  s.t.  Σ_k λ_k (E[a, k] − E[b, k]) ≥ t ∀b,  λ in the simplex.
-function _eadmissible_slack(E::AbstractMatrix, a::Integer; optimizer=nothing)
+function _eadmissible_slack(E::AbstractMatrix, a::Integer; optimizer = nothing)
     T = _exact(eltype(E)) ? Rational{BigInt} : Float64
     n, K = size(E)
     model = JuMP.GenericModel{T}()
     λ = JuMP.@variable(model, [1:K], lower_bound = zero(T), base_name = "λ")
     t = JuMP.@variable(model, base_name = "t")
     simplex = JuMP.@constraint(model, sum(λ) == one(T))
-    optimal = JuMP.@constraint(model, [b = 1:n],
-                               sum((T(E[a, k]) - T(E[b, k])) * λ[k] for k in 1:K) - t >=
-                               zero(T))
+    optimal = JuMP.@constraint(
+        model, [b = 1:n],
+        sum((T(E[a, k]) - T(E[b, k])) * λ[k] for k in 1:K) - t >=
+            zero(T)
+    )
     JuMP.@objective(model, Max, t)
-    sol = solve_program(DecisionProgram(:e_admissible_selection, model, (; λ, t),
-                                        (; simplex, optimal)); optimizer)
-    sol.status === :optimal || throw(LinearProgramError(:e_admissible_selection,
-                                                        sol.status))
+    sol = solve_program(
+        DecisionProgram(
+            :e_admissible_selection, model, (; λ, t),
+            (; simplex, optimal)
+        ); optimizer
+    )
+    sol.status === :optimal || throw(
+        LinearProgramError(
+            :e_admissible_selection,
+            sol.status
+        )
+    )
     return sol.objective
 end
 
-function select(r::RuleSelection, problem::DecisionProblem; atol::Real=0,
-                rtol::Real=_tie_rtol(eltype(problem.payoff)), optimizer=nothing)
+function select(
+        r::RuleSelection, problem::DecisionProblem; atol::Real = 0,
+        rtol::Real = _tie_rtol(eltype(problem.payoff)), optimizer = nothing
+    )
     actions = feasible_actions(problem)
     if r.algebra === nothing
-        if r.selector isa Tuple{Symbol,Int} && r.selector[1] === :stochastic_dominance
+        if r.selector isa Tuple{Symbol, Int} && r.selector[1] === :stochastic_dominance
             order = r.selector[2]
             states = problem.payoff.states
             # Validates that the belief is a single probability distribution (or point mass)
@@ -453,8 +517,12 @@ function select(r::RuleSelection, problem::DecisionProblem; atol::Real=0,
             n = size(Q, 1)
             idx = findall(1:n) do a
                 qa = view(Q, a, :)
-                return !any(b -> b != a && dom_fn(view(Q, b, :), p, qa, p; strict=true,
-                                                  atol=atol), 1:n)
+                return !any(
+                    b -> b != a && dom_fn(
+                        view(Q, b, :), p, qa, p; strict = true,
+                        atol = atol
+                    ), 1:n
+                )
             end
             return actions[idx]
         end
@@ -462,7 +530,7 @@ function select(r::RuleSelection, problem::DecisionProblem; atol::Real=0,
         tol = _tie_tolerance(E, atol, rtol)
         n = size(E, 1)
         idx = if r.selector === :interval_dominance
-            lower = vec(minimum(E; dims=2))
+            lower = vec(minimum(E; dims = 2))
             findall(a -> maximum(view(E, a, :)) >= maximum(lower) - tol, 1:n)
         elseif r.selector === :maximal
             findall(a -> !any(b -> all(k -> E[b, k] - E[a, k] > tol, axes(E, 2)), 1:n), 1:n)
@@ -501,21 +569,29 @@ problem, each summarised by `algebra`) is not dominated by another action's
 DecisionAnalysis's `decide(problems, ParetoFront())`. The problems must have the
 same feasible actions.
 """
-function pareto_selection(problems::AbstractVector{<:DecisionProblem};
-                          algebra=ExpectationAlgebra(), atol::Real=0,
-                          rtol::Real=mapreduce(p -> _tie_rtol(eltype(p.payoff)), max,
-                                               problems; init=0))
+function pareto_selection(
+        problems::AbstractVector{<:DecisionProblem};
+        algebra = ExpectationAlgebra(), atol::Real = 0,
+        rtol::Real = mapreduce(
+            p -> _tie_rtol(eltype(p.payoff)), max,
+            problems; init = 0
+        )
+    )
     isempty(problems) && throw(ArgumentError("a Pareto front needs an objective"))
     actions = feasible_actions(first(problems))
     all(p -> feasible_actions(p) == actions, problems) ||
-        throw(LabelMismatchError("feasible actions of the objectives of a Pareto front",
-                                 actions, feasible_actions(last(problems))))
+        throw(
+        LabelMismatchError(
+            "feasible actions of the objectives of a Pareto front",
+            actions, feasible_actions(last(problems))
+        )
+    )
     r = rule_selection(; algebra)
     S = reduce(hcat, [rule_scores(r, p) for p in problems])
     tol = _tie_tolerance(S, atol, rtol)
     function dominates(b, a)
         return all(j -> S[b, j] >= S[a, j] - tol, axes(S, 2)) &&
-               any(j -> S[b, j] > S[a, j] + tol, axes(S, 2))
+            any(j -> S[b, j] > S[a, j] + tol, axes(S, 2))
     end
     return actions[findall(a -> !any(b -> dominates(b, a), axes(S, 1)), axes(S, 1))]
 end
@@ -625,18 +701,20 @@ the signal ([`bayesian_inverse`](@ref)); that flip is the textbook decision tree
 Solve it with [`backward_induction`](@ref) (stage by stage, for criteria that admit
 it) or [`policy_search`](@ref) (every policy, any criterion).
 """
-struct SequentialProblem{M<:UncertaintyMonad,F}
+struct SequentialProblem{M <: UncertaintyMonad, F}
     monad::M
-    stages::Vector{Union{DecisionStage,ChanceStage}}
+    stages::Vector{Union{DecisionStage, ChanceStage}}
     payoff::F
-    function SequentialProblem(monad::M, stages::AbstractVector,
-                               payoff::F) where {M<:UncertaintyMonad,F}
+    function SequentialProblem(
+            monad::M, stages::AbstractVector,
+            payoff::F
+        ) where {M <: UncertaintyMonad, F}
         isempty(stages) && throw(ArgumentError("a sequential problem needs a stage"))
-        all(s -> s isa Union{DecisionStage,ChanceStage}, stages) ||
+        all(s -> s isa Union{DecisionStage, ChanceStage}, stages) ||
             throw(ArgumentError("every stage is a DecisionStage or a ChanceStage"))
         allunique([s.name for s in stages]) ||
             throw(ArgumentError("the stage names repeat"))
-        return new{M,F}(monad, collect(Union{DecisionStage,ChanceStage}, stages), payoff)
+        return new{M, F}(monad, collect(Union{DecisionStage, ChanceStage}, stages), payoff)
     end
 end
 function SequentialProblem(stages::AbstractVector, payoff)
@@ -644,9 +722,15 @@ function SequentialProblem(stages::AbstractVector, payoff)
 end
 
 function Base.show(io::IO, p::SequentialProblem)
-    return print(io, "SequentialProblem(", nameof(typeof(p.monad)), ", ",
-                 join((string(s isa DecisionStage ? "decide " : "chance ", s.name)
-                       for s in p.stages), " → "), ")")
+    return print(
+        io, "SequentialProblem(", nameof(typeof(p.monad)), ", ",
+        join(
+            (
+                string(s isa DecisionStage ? "decide " : "chance ", s.name)
+                    for s in p.stages
+            ), " → "
+        ), ")"
+    )
 end
 
 # All histories of the first `k` stages.
@@ -685,17 +769,19 @@ What [`backward_induction`](@ref) and [`policy_search`](@ref) return. Fields:
 struct SequentialSolution
     criterion::Symbol
     value::Any
-    policy::Dict{Tuple,Symbol}
+    policy::Dict{Tuple, Symbol}
     law::Any
     method::Symbol
     label::Symbol
     recursion_value::Any
-    policies::Union{Nothing,Int}
+    policies::Union{Nothing, Int}
 end
 
 function Base.show(io::IO, s::SequentialSolution)
-    return print(io, "SequentialSolution(", s.criterion, ", value = ", s.value, ", ",
-                 s.method, s.label === :optimal ? "" : ", $(s.label)", ")")
+    return print(
+        io, "SequentialSolution(", s.criterion, ", value = ", s.value, ", ",
+        s.method, s.label === :optimal ? "" : ", $(s.label)", ")"
+    )
 end
 
 """
@@ -730,8 +816,12 @@ structure map applied to the payoff of the uncertain play,
 function policy_value(p::SequentialProblem, policy::AbstractDict, criterion)
     α = _criterion_map(criterion)
     α === nothing &&
-        throw(ArgumentError("minimax regret is not a function of one policy's payoffs; " *
-                            "use `policy_search` or `backward_induction`"))
+        throw(
+        ArgumentError(
+            "minimax regret is not a function of one policy's payoffs; " *
+                "use `policy_search` or `backward_induction`"
+        )
+    )
     _check_criterion_monad(p, α)
     return α(monad_map(p.monad, p.payoff, policy_law(p, policy)))
 end
@@ -741,29 +831,47 @@ _criterion_map(α::StructureMap) = α
 _criterion_map(a::AbstractAggregator) = structure_map(a)
 function _criterion_map(rule::DecisionRule)
     rule.selector isa Optimize ||
-        throw(ArgumentError("a sequential criterion optimises; a threshold selector " *
-                            "is not supported"))
+        throw(
+        ArgumentError(
+            "a sequential criterion optimises; a threshold selector " *
+                "is not supported"
+        )
+    )
     rule.metric.scenarios === nothing ||
         throw(ArgumentError("a sequential criterion takes no scenario restriction"))
     rule.metric.transform isa IdentityTransform && return structure_map(rule.metric.summary)
     (rule.metric.transform isa RegretTransform && rule.metric.summary isa WorstCase) ||
-        throw(ArgumentError("the only regret criterion for sequential problems is " *
-                            "minimax regret"))
+        throw(
+        ArgumentError(
+            "the only regret criterion for sequential problems is " *
+                "minimax regret"
+        )
+    )
     return nothing
 end
 function _criterion_map(r::RuleSelection)
-    (r.selector === :optimize && r.algebra !== nothing && r.scenarios === nothing &&
-     !r.uniform) ||
+    (
+        r.selector === :optimize && r.algebra !== nothing && r.scenarios === nothing &&
+            !r.uniform
+    ) ||
         throw(ArgumentError("a sequential criterion is a scalar rule that optimises"))
     r.transform === :identity && return r.algebra
     (r.transform === :regret && r.algebra isa InfimumAlgebra) ||
-        throw(ArgumentError("the only regret criterion for sequential problems is " *
-                            "minimax regret"))
+        throw(
+        ArgumentError(
+            "the only regret criterion for sequential problems is " *
+                "minimax regret"
+        )
+    )
     return nothing
 end
 function _criterion_map(x)
-    return throw(ArgumentError("a criterion is a StructureMap, an aggregator or a scalar rule " *
-                               "of DecisionAnalysis; got $(typeof(x))"))
+    return throw(
+        ArgumentError(
+            "a criterion is a StructureMap, an aggregator or a scalar rule " *
+                "of DecisionAnalysis; got $(typeof(x))"
+        )
+    )
 end
 _criterion_name(α::StructureMap) = nameof(typeof(α))
 _criterion_name(a::AbstractAggregator) = nameof(typeof(a))
@@ -774,24 +882,30 @@ end
 
 function _check_criterion_monad(p::SequentialProblem, α::StructureMap)
     monad_of(α) == p.monad ||
-        throw(MonadMismatchError(:sequential_criterion, p.monad, monad_of(α),
-                                 "the criterion's structure map is not of the " *
-                                 "problem's monad"))
+        throw(
+        MonadMismatchError(
+            :sequential_criterion, p.monad, monad_of(α),
+            "the criterion's structure map is not of the " *
+                "problem's monad"
+        )
+    )
     return nothing
 end
 
 # Every policy: one action for each history at each decision stage.
 function _all_policies(p::SequentialProblem)
-    slots = Tuple{Tuple,Vector{Symbol}}[]
+    slots = Tuple{Tuple, Vector{Symbol}}[]
     for (k, stage) in enumerate(p.stages)
         stage isa DecisionStage || continue
         for h in _histories(p, k - 1)
             push!(slots, (h, stage.actions))
         end
     end
-    isempty(slots) && return [Dict{Tuple,Symbol}()]
-    return (Dict{Tuple,Symbol}(slots[i][1] => choice[i] for i in eachindex(slots))
-            for choice in Iterators.product((s[2] for s in slots)...))
+    isempty(slots) && return [Dict{Tuple, Symbol}()]
+    return (
+        Dict{Tuple, Symbol}(slots[i][1] => choice[i] for i in eachindex(slots))
+            for choice in Iterators.product((s[2] for s in slots)...)
+    )
 end
 
 function _policy_count(p::SequentialProblem)
@@ -807,15 +921,23 @@ end
 # on the history, and a scenario fixes one outcome for each.
 function _scenarios(p::SequentialProblem)
     p.monad isa PowersetMonad ||
-        throw(MonadMismatchError(:minimax_regret, PowersetMonad(), p.monad,
-                                 "regret compares payoffs scenario by scenario and " *
-                                 "needs chance stages given as sets of outcomes"))
+        throw(
+        MonadMismatchError(
+            :minimax_regret, PowersetMonad(), p.monad,
+            "regret compares payoffs scenario by scenario and " *
+                "needs chance stages given as sets of outcomes"
+        )
+    )
     sets = Vector{Symbol}[]
     for stage in p.stages
         stage isa ChanceStage || continue
         stage.law isa FiniteSubset ||
-            throw(ArgumentError("for minimax regret the outcomes of chance stage " *
-                                "`$(stage.name)` must not depend on the history"))
+            throw(
+            ArgumentError(
+                "for minimax regret the outcomes of chance stage " *
+                    "`$(stage.name)` must not depend on the history"
+            )
+        )
         push!(sets, [o for o in stage.outcomes if o in stage.law])
     end
     return vec([collect(Symbol, ω) for ω in Iterators.product(sets...)])
@@ -848,8 +970,10 @@ function _hindsight(p::SequentialProblem, ω)
 end
 
 function _max_regret(p::SequentialProblem, policy, scenarios, hindsight)
-    return maximum(hindsight[i] - p.payoff(_play(p, policy, ω))
-                   for (i, ω) in enumerate(scenarios))
+    return maximum(
+        hindsight[i] - p.payoff(_play(p, policy, ω))
+            for (i, ω) in enumerate(scenarios)
+    )
 end
 
 """
@@ -874,11 +998,15 @@ the smallest largest regret is returned.
 This is the reference that [`backward_induction`](@ref) is tested against, and the
 method to use for criteria that do not admit backward induction.
 """
-function policy_search(p::SequentialProblem, criterion; max_policies::Integer=1_000_000)
+function policy_search(p::SequentialProblem, criterion; max_policies::Integer = 1_000_000)
     n = _policy_count(p)
     n <= max_policies ||
-        throw(ArgumentError("the problem has $n policies, more than `max_policies` = " *
-                            "$max_policies"))
+        throw(
+        ArgumentError(
+            "the problem has $n policies, more than `max_policies` = " *
+                "$max_policies"
+        )
+    )
     α = _criterion_map(criterion)
     name = _criterion_name(criterion)
     best_value, best_policy = nothing, nothing
@@ -900,8 +1028,10 @@ function policy_search(p::SequentialProblem, criterion; max_policies::Integer=1_
             end
         end
     end
-    return SequentialSolution(name, best_value, best_policy, policy_law(p, best_policy),
-                              :policy_search, :optimal, best_value, Int(n))
+    return SequentialSolution(
+        name, best_value, best_policy, policy_law(p, best_policy),
+        :policy_search, :optimal, best_value, Int(n)
+    )
 end
 
 # The selection function of the stages from `k` on, after history `h`: a selection
@@ -911,8 +1041,8 @@ function _stage_selection(p::SequentialProblem, α::StructureMap, k::Integer, h:
     k > length(p.stages) &&
         return SelectionFunction(:end, Any[()], M, α, _ -> monad_unit(M, ()))
     stage = p.stages[k]
-    head = stage isa DecisionStage ? argmax_selection(stage.actions; monad=M, algebra=α) :
-           constant_selection(stage.outcomes, _law(stage, h); monad=M, algebra=α)
+    head = stage isa DecisionStage ? argmax_selection(stage.actions; monad = M, algebra = α) :
+        constant_selection(stage.outcomes, _law(stage, h); monad = M, algebra = α)
     return selection_product(head, x -> _stage_selection(p, α, k + 1, (h..., x)))
 end
 
@@ -922,7 +1052,7 @@ _flatten(x::Tuple) = (x[1], _flatten(x[2])...)
 # The stage-by-stage policy for a scalar structure map: at every decision history the
 # first action maximising the recursive value.
 function _recursive_policy(p::SequentialProblem, α::StructureMap)
-    policy = Dict{Tuple,Symbol}()
+    policy = Dict{Tuple, Symbol}()
     function go(k, h)
         k > length(p.stages) && return p.payoff(h)
         stage = p.stages[k]
@@ -950,12 +1080,12 @@ end
 # with the smallest largest regret among the continuations, regret being measured
 # within the subproblem.
 function _local_regret_policy(p::SequentialProblem)
-    policy = Dict{Tuple,Symbol}()
+    policy = Dict{Tuple, Symbol}()
     function go(k, h)
-        k > length(p.stages) && return Dict{Tuple,Any}(() => p.payoff(h))
+        k > length(p.stages) && return Dict{Tuple, Any}(() => p.payoff(h))
         stage = p.stages[k]
         if stage isa ChanceStage
-            out = Dict{Tuple,Any}()
+            out = Dict{Tuple, Any}()
             for x in stage.outcomes
                 x in stage.law || continue
                 for (ω, v) in go(k + 1, (h..., x))
@@ -965,8 +1095,10 @@ function _local_regret_policy(p::SequentialProblem)
             return out
         end
         tables = [go(k + 1, (h..., a)) for a in stage.actions]
-        worst = [maximum(maximum(t[ω] for t in tables) - table[ω] for ω in keys(table))
-                 for table in tables]
+        worst = [
+            maximum(maximum(t[ω] for t in tables) - table[ω] for ω in keys(table))
+                for table in tables
+        ]
         i = findfirst(==(minimum(worst)), worst)
         policy[h] = stage.actions[i]
         return tables[i]
@@ -1013,34 +1145,46 @@ no way to pass one. For a credal problem ([`CredalMonad`](@ref)) the optimum is 
 respect to the sequential composite of the credal kernels, which lets nature choose
 afresh at every chance stage.
 """
-function backward_induction(p::SequentialProblem, criterion; nested::Bool=false,
-                            heuristic::Bool=false)
+function backward_induction(
+        p::SequentialProblem, criterion; nested::Bool = false,
+        heuristic::Bool = false
+    )
     α = _criterion_map(criterion)
     name = _criterion_name(criterion)
     if α === nothing
         heuristic ||
-            throw(BackwardInductionError(name,
-                                         "regret is measured against the best action " *
-                                         "of a menu, and the menu of a subproblem is " *
-                                         "not the menu of the whole problem"))
+            throw(
+            BackwardInductionError(
+                name,
+                "regret is measured against the best action " *
+                    "of a menu, and the menu of a subproblem is " *
+                    "not the menu of the whole problem"
+            )
+        )
         scenarios = _scenarios(p)
         policy = _local_regret_policy(p)
         hindsight = [_hindsight(p, ω) for ω in scenarios]
         value = _max_regret(p, policy, scenarios, hindsight)
-        return SequentialSolution(name, value, policy, policy_law(p, policy),
-                                  :backward_induction, :heuristic, nothing, nothing)
+        return SequentialSolution(
+            name, value, policy, policy_law(p, policy),
+            :backward_induction, :heuristic, nothing, nothing
+        )
     end
     _check_criterion_monad(p, α)
     class = backward_induction_class(α)
     class === :none &&
         throw(BackwardInductionError(name, "it is not monotone"))
     class === :flat || nested || heuristic ||
-        throw(BackwardInductionError(name,
-                                     "it is not an Eilenberg-Moore algebra of the " *
-                                     "problem's monad, so applying it stage by stage " *
-                                     "is a different rule (the nested one) from " *
-                                     "applying it to the whole problem; pass " *
-                                     "`nested = true` to solve the nested rule"))
+        throw(
+        BackwardInductionError(
+            name,
+            "it is not an Eilenberg-Moore algebra of the " *
+                "problem's monad, so applying it stage by stage " *
+                "is a different rule (the nested one) from " *
+                "applying it to the whole problem; pass " *
+                "`nested = true` to solve the nested rule"
+        )
+    )
     product = _stage_selection(p, α, 1, ())
     worth(nested_play) = p.payoff(_flatten(nested_play))
     law = monad_map(p.monad, _flatten, select(product, worth))
@@ -1048,9 +1192,11 @@ function backward_induction(p::SequentialProblem, criterion; nested::Bool=false,
     # whole play; the stage-by-stage (nested) value comes from the direct recursion.
     policy, recursion_value = _recursive_policy(p, α)
     value = α(monad_map(p.monad, p.payoff, law))
-    return SequentialSolution(name, value, policy, law, :backward_induction,
-                              class === :flat ? :optimal : :nested, recursion_value,
-                              nothing)
+    return SequentialSolution(
+        name, value, policy, law, :backward_induction,
+        class === :flat ? :optimal : :nested, recursion_value,
+        nothing
+    )
 end
 
 """
@@ -1093,14 +1239,18 @@ and Zahn). A problem with a chance stage throws `ArgumentError`.
 """
 function optimal_plays(p::SequentialProblem)
     all(s -> s isa DecisionStage, p.stages) ||
-        throw(ArgumentError("`optimal_plays` is offered for deterministic problems " *
-                            "only: with chance stages the set-valued product is not " *
-                            "the set of plays of all optimal policies"))
+        throw(
+        ArgumentError(
+            "`optimal_plays` is offered for deterministic problems " *
+                "only: with chance stages the set-valued product is not " *
+                "the set of plays of all optimal policies"
+        )
+    )
     M, α = PowersetMonad(), SupremumAlgebra()
     function stage_selection(k)
         k > length(p.stages) &&
             return SelectionFunction(:end, Any[()], M, α, _ -> monad_unit(M, ()))
-        head = argmax_selection(p.stages[k].actions; monad=M, algebra=α, ties=:all)
+        head = argmax_selection(p.stages[k].actions; monad = M, algebra = α, ties = :all)
         return selection_product(head, _ -> stage_selection(k + 1))
     end
     plays = select(stage_selection(1), nested -> p.payoff(_flatten(nested)))

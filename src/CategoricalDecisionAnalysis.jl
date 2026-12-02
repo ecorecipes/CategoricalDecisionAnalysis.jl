@@ -54,16 +54,16 @@ they are documented.
 module CategoricalDecisionAnalysis
 
 using Catlab: @present, @acset_type, FreeSchema, SetFunction, SetOb, add_part!, nparts,
-              parts, subpart, incident
+    parts, subpart, incident
 using Catlab.CategoricalAlgebra: ACSetTransformation, apex, coproduct, infer_acset_cat,
-                                 is_natural, legs, pushout
+    is_natural, legs, pushout
 using Dates: DateTime, now
 using DecisionAnalysis
 using FiniteKernels: FiniteKernels, FiniteAxis, FiniteKernel, FiniteSpace, axis_names,
-                     compose_kernel, factors, joint_states, kernel_matrix, tensor_kernel
+    compose_kernel, factors, joint_states, kernel_matrix, tensor_kernel
 using MarkovCategories: MarkovCategories
 using CategoricalInfluenceDiagrams: CategoricalInfluenceDiagrams, Open, RewardKernel,
-                                    kernel, reward_matrix
+    kernel, reward_matrix
 using InfluenceDiagrams: InfluenceDiagrams
 using JuMP: JuMP
 using ResilienceCore: ResilienceCore
@@ -75,7 +75,7 @@ import BayesianNetworks: history
 import CategoricalInfluenceDiagrams: compose_morphisms
 import MarkovCategories: evaluate
 import DecisionAnalysis: decide, regret_table, act_now_value, evpi, evsi,
-                         value_with_information, prune_generators
+    value_with_information, prune_generators
 
 # Every exported name of DecisionAnalysis is re-exported (ADR 0009), so that
 # `using CategoricalDecisionAnalysis` is a superset of `using DecisionAnalysis`.
@@ -87,75 +87,75 @@ end
 export compose, otimes, dom, codom, evaluate
 # errors.jl
 export CategoricalDecisionAnalysisError, MonadMismatchError, BackwardInductionError,
-       PipelineStructureError, WireMismatchError, UnboundBoxError, CompilationError
+    PipelineStructureError, WireMismatchError, UnboundBoxError, CompilationError
 # monads.jl
 export UncertaintyMonad, IdentityMonad, DistributionMonad, PowersetMonad, CredalMonad,
-       RewardMonad, FiniteDistribution, FiniteSubset, CredalHull, probability_of,
-       monad_unit, monad_bind, monad_map, monad_join, in_hull, same_hull,
-       StructureMap, IdentityAlgebra, ExpectationAlgebra,
-       InfimumAlgebra, SupremumAlgebra, LowerExpectationAlgebra, UpperExpectationAlgebra,
-       TotalRewardAlgebra, TransportedAlgebra, cara_algebra, HurwiczMap, LaplaceMap,
-       CVaRMap,
-       QuantileMap, AlphaMaxminMap, SmoothAmbiguityMap, RestrictedMap, monad_of, is_algebra,
-       is_monotone,
-       is_translation_equivariant, admits_backward_induction, algebra_unit_defect,
-       algebra_multiplication_defect, MonadMorphism, monad_morphism, has_monad_morphism,
-       restrict_algebra, structure_map, belief_monad, belief_value, KleisliMap,
-       kleisli_identity, kleisli_compose, change_monad, kleisli_map, stochastic_matrix
+    RewardMonad, FiniteDistribution, FiniteSubset, CredalHull, probability_of,
+    monad_unit, monad_bind, monad_map, monad_join, in_hull, same_hull,
+    StructureMap, IdentityAlgebra, ExpectationAlgebra,
+    InfimumAlgebra, SupremumAlgebra, LowerExpectationAlgebra, UpperExpectationAlgebra,
+    TotalRewardAlgebra, TransportedAlgebra, cara_algebra, HurwiczMap, LaplaceMap,
+    CVaRMap,
+    QuantileMap, AlphaMaxminMap, SmoothAmbiguityMap, RestrictedMap, monad_of, is_algebra,
+    is_monotone,
+    is_translation_equivariant, admits_backward_induction, algebra_unit_defect,
+    algebra_multiplication_defect, MonadMorphism, monad_morphism, has_monad_morphism,
+    restrict_algebra, structure_map, belief_monad, belief_value, KleisliMap,
+    kleisli_identity, kleisli_compose, change_monad, kleisli_map, stochastic_matrix
 # effects.jl
 export default_algebra, value_pullback, reward_kernel, interchange_gap,
-       expectation_rewrite
+    expectation_rewrite
 # conditionals.jl
 export normalize_mass, BayesianInverse, bayesian_inverse, posterior, inverse_compose
 # selection.jl
 export SelectionFunction, select, quantifier, argmax_selection, argmin_selection,
-       constant_selection, selection_product, RuleSelection, rule_selection, rule_scores,
-       pareto_selection, backward_induction_class, nested_value, DecisionStage, ChanceStage,
-       SequentialProblem,
-       SequentialSolution, policy_law, policy_value, policy_search, backward_induction,
-       optimal_plays
+    constant_selection, selection_product, RuleSelection, rule_selection, rule_scores,
+    pareto_selection, backward_induction_class, nested_value, DecisionStage, ChanceStage,
+    SequentialProblem,
+    SequentialSolution, policy_law, policy_value, policy_search, backward_induction,
+    optimal_plays
 # information.jl
 export refines, partition_experiment, information_value,
-       posterior_distribution, posterior_mean, value_at_posteriors, posterior_payoff,
-       information_distance, value_gap_bound, RegretCoarsening, regret_coarsening,
-       coarsening_is_lossless
+    posterior_distribution, posterior_mean, value_at_posteriors, posterior_payoff,
+    information_distance, value_gap_bound, RegretCoarsening, regret_coarsening,
+    coarsening_is_lossless
 # pipelines.jl
 export PipelineGraph, BOX_KINDS, PipelineEvent, DecisionPipeline, pipeline_graph,
-       pipeline_boxes, pipeline_wires, belief_box, channel_box, consequence_box,
-       policy_box, utility_box, decision_pipeline, identity_pipeline, rename_wires,
-       rename_boxes, bind_policy, replace_box, with_error, box_errors, intervene,
-       ValuedKernel, reward_matrices, pipeline_value, decision_problem,
-       observation_experiment, value_of_information, box_provenance, history,
-       pipeline_card, open_influence_diagram
+    pipeline_boxes, pipeline_wires, belief_box, channel_box, consequence_box,
+    policy_box, utility_box, decision_pipeline, identity_pipeline, rename_wires,
+    rename_boxes, bind_policy, replace_box, with_error, box_errors, intervene,
+    ValuedKernel, reward_matrices, pipeline_value, decision_problem,
+    observation_experiment, value_of_information, box_provenance, history,
+    pipeline_card, open_influence_diagram
 # pipeline_morphisms.jl
 export PipelineMorphism, pipeline_morphism, id_pipeline_morphism, compose_morphisms,
-       preserves_fidelity
+    preserves_fidelity
 # fidelity.jl
 export jensen_shannon_distance, kernel_distance, utility_range, total_error,
-       fidelity_bound, dag_fidelity_bound
+    fidelity_bound, dag_fidelity_bound
 # wasserstein.jl
 export wasserstein_distance, lipschitz_constant, wasserstein_fidelity_bound
 # graded_credal.jl
 export CREDAL_GRADES, GradedCredalKernel, tensor_graded, compose_graded,
-       graded_lower_expectation, graded_upper_expectation
+    graded_lower_expectation, graded_upper_expectation
 # compile.jl
 export ExpectationConstraint, expectation_constraint, chance_constraint, policy_program,
-       PolicySolution, solve_policy_program, committed_gamma_maximin_model,
-       committed_robust_evsi, StrategyProgram, strategy_program,
-       open_strategy_program, StrategySolution, solve_strategy_program
+    PolicySolution, solve_policy_program, committed_gamma_maximin_model,
+    committed_robust_evsi, StrategyProgram, strategy_program,
+    open_strategy_program, StrategySolution, solve_strategy_program
 # structural.jl
 export with_observation, observation_can_matter
 # pareto_compose.jl
 export ParetoFrontValue, pareto_frontier, pareto_sum, pareto_pullback, open_pareto_front,
-       pareto_compose
+    pareto_compose
 # certificates.jl
 export POLICY_CERTIFICATE_SCHEMA, FIDELITY_CHAIN_CERTIFICATE_SCHEMA,
-       DEFICIENCY_WITNESS_SCHEMA, export_policy_certificate,
-       export_fidelity_chain_certificate, deficiency_lower_bound_model,
-       export_deficiency_lower_bound_witness
+    DEFICIENCY_WITNESS_SCHEMA, export_policy_certificate,
+    export_fidelity_chain_certificate, deficiency_lower_bound_model,
+    export_deficiency_lower_bound_witness
 # bridges.jl
 export finite_kernel, observation_pipeline, rollout_decision_pipeline, adaptive_pipeline,
-       waiting_pipeline, scenario_pipeline
+    waiting_pipeline, scenario_pipeline
 
 include("errors.jl")
 include("monads.jl")

@@ -30,8 +30,12 @@ default_algebra(::RewardMonad) = TotalRewardAlgebra()
 # An effect given as a vector aligned with `points`, or as a function, as a function.
 function _effect(u::AbstractVector, points::AbstractVector)
     length(u) == length(points) ||
-        throw(ArgumentError("the effect has $(length(u)) values for " *
-                            "$(length(points)) points"))
+        throw(
+        ArgumentError(
+            "the effect has $(length(u)) values for " *
+                "$(length(points)) points"
+        )
+    )
     lookup = Dict(zip(points, u))
     return y -> lookup[y]
 end
@@ -84,26 +88,36 @@ julia> value_pullback(f, [100, 20]) == value_pullback(K, [100, 20])
 true
 ```
 """
-function value_pullback(f::KleisliMap, u, α::StructureMap=default_algebra(f.monad))
+function value_pullback(f::KleisliMap, u, α::StructureMap = default_algebra(f.monad))
     monad_of(α) == f.monad ||
-        throw(MonadMismatchError(:value_pullback, f.monad, monad_of(α),
-                                 "the structure map is not of the kernel's monad"))
+        throw(
+        MonadMismatchError(
+            :value_pullback, f.monad, monad_of(α),
+            "the structure map is not of the kernel's monad"
+        )
+    )
     effect = _effect(u, f.codom)
     return [α(monad_map(f.monad, effect, m)) for m in f.images]
 end
 
 function value_pullback(K::AbstractMatrix{<:Real}, u::AbstractVector{<:Real})
     size(K, 1) == length(u) ||
-        throw(ArgumentError("the effect has $(length(u)) values for the " *
-                            "$(size(K, 1)) outputs of the kernel"))
+        throw(
+        ArgumentError(
+            "the effect has $(length(u)) values for the " *
+                "$(size(K, 1)) outputs of the kernel"
+        )
+    )
     return transpose(K) * u
 end
 function value_pullback(k::FiniteKernel, u::AbstractVector{<:Real})
-    return value_pullback(kernel_matrix(k),
-                          u)
+    return value_pullback(
+        kernel_matrix(k),
+        u
+    )
 end
 function value_pullback(r::RewardKernel, u::AbstractVector{<:Real})
-    return vec(sum(reward_matrix(r); dims=1)) .+ value_pullback(kernel(r), u)
+    return vec(sum(reward_matrix(r); dims = 1)) .+ value_pullback(kernel(r), u)
 end
 
 """
@@ -118,8 +132,10 @@ reward_kernel(g))`, and value pullback along `f` with the
 [`TotalRewardAlgebra`](@ref) equals value pullback along its reward kernel. A reward
 kernel holds `Float64` tables, so this conversion leaves exact arithmetic.
 """
-function reward_kernel(f::KleisliMap{RewardMonad,Symbol,Symbol}; dom::Symbol=:X,
-                       codom::Symbol=:Y)
+function reward_kernel(
+        f::KleisliMap{RewardMonad, Symbol, Symbol}; dom::Symbol = :X,
+        codom::Symbol = :Y
+    )
     X, Y = FiniteSpace(dom, f.dom), FiniteSpace(codom, f.codom)
     K = zeros(Float64, length(f.codom), length(f.dom))
     W = zeros(Float64, length(f.codom), length(f.dom))
@@ -175,11 +191,17 @@ julia> interchange_gap(p) == evpi(p)
 true
 ```
 """
-function interchange_gap(α::StructureMap, m, Q::AbstractMatrix{<:Real};
-                         states=axes(Q, 2), h=maximum)
+function interchange_gap(
+        α::StructureMap, m, Q::AbstractMatrix{<:Real};
+        states = axes(Q, 2), h = maximum
+    )
     length(states) == size(Q, 2) ||
-        throw(ArgumentError("$(length(states)) states for the $(size(Q, 2)) columns " *
-                            "of the table"))
+        throw(
+        ArgumentError(
+            "$(length(states)) states for the $(size(Q, 2)) columns " *
+                "of the table"
+        )
+    )
     M = monad_of(α)
     column = Dict(s => j for (j, s) in enumerate(states))
     outer = α(monad_map(M, θ -> h(view(Q, :, column[θ])), m))
@@ -208,13 +230,19 @@ which is what lets one function give all three values of information:
 each is a test). **Note the layout**: rows are the index that is averaged over and
 columns are actions, the transpose of a payoff table.
 """
-function interchange_gap(weights::AbstractVector{<:Real},
-                         objectives::AbstractMatrix{<:Real})
+function interchange_gap(
+        weights::AbstractVector{<:Real},
+        objectives::AbstractMatrix{<:Real}
+    )
     length(weights) == size(objectives, 1) ||
-        throw(ArgumentError("$(length(weights)) weights for the $(size(objectives, 1)) " *
-                            "rows of the objectives"))
+        throw(
+        ArgumentError(
+            "$(length(weights)) weights for the $(size(objectives, 1)) " *
+                "rows of the objectives"
+        )
+    )
     return sum(weights[i] * maximum(view(objectives, i, :)) for i in eachindex(weights)) -
-           maximum(transpose(objectives) * weights)
+        maximum(transpose(objectives) * weights)
 end
 
 """
@@ -235,13 +263,19 @@ function expectation_rewrite(kind::Symbol)
     kind === :affine && return :(==)
     kind === :convex && return :(<=)
     kind === :concave && return :(>=)
-    throw(ArgumentError("a map can be moved through an expectation only as :affine " *
-                        "(=), :convex (≤) or :concave (≥); got :$kind"))
+    throw(
+        ArgumentError(
+            "a map can be moved through an expectation only as :affine " *
+                "(=), :convex (≤) or :concave (≥); got :$kind"
+        )
+    )
 end
 
-function interchange_gap(problem::DecisionProblem,
-                         α::StructureMap=default_algebra(belief_monad(problem.belief)))
-    m = belief_value(problem.belief, monad_of(α); states=problem.payoff.states)
+function interchange_gap(
+        problem::DecisionProblem,
+        α::StructureMap = default_algebra(belief_monad(problem.belief))
+    )
+    m = belief_value(problem.belief, monad_of(α); states = problem.payoff.states)
     Q = problem.payoff.Q[problem.feasible, :]
-    return interchange_gap(α, m, Q; states=problem.payoff.states)
+    return interchange_gap(α, m, Q; states = problem.payoff.states)
 end

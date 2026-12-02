@@ -29,9 +29,13 @@ false
 """
 function refines(fine::AbstractVector, coarse::AbstractVector)
     length(fine) == length(coarse) ||
-        throw(ArgumentError("the partitions are over $(length(fine)) and " *
-                            "$(length(coarse)) states"))
-    image = Dict{Any,Any}()
+        throw(
+        ArgumentError(
+            "the partitions are over $(length(fine)) and " *
+                "$(length(coarse)) states"
+        )
+    )
+    image = Dict{Any, Any}()
     for (f, c) in zip(fine, coarse)
         isequal(get!(image, f, c), c) || return false
     end
@@ -51,12 +55,14 @@ its sample-information value,
 and a refinement of a partition is an experiment of which the coarser one is a
 garbling: the refinement preorder embeds in the garbling preorder.
 """
-function partition_experiment(partition::AbstractVector; states=nothing)
+function partition_experiment(partition::AbstractVector; states = nothing)
     cells = unique(partition)
-    L = [isequal(partition[j], c) ? 1 // 1 : 0 // 1
-         for c in cells, j in eachindex(partition)]
-    signals = all(c -> c isa Union{Symbol,AbstractString}, cells) ? Symbol.(cells) :
-              [Symbol(:cell, i) for i in eachindex(cells)]
+    L = [
+        isequal(partition[j], c) ? 1 // 1 : 0 // 1
+            for c in cells, j in eachindex(partition)
+    ]
+    signals = all(c -> c isa Union{Symbol, AbstractString}, cells) ? Symbol.(cells) :
+        [Symbol(:cell, i) for i in eachindex(cells)]
     return states === nothing ? Experiment(L; signals) : Experiment(L; signals, states)
 end
 
@@ -80,9 +86,13 @@ function information_value(problem::DecisionProblem, experiment::Experiment)
     return value_with_information(problem, experiment)
 end
 function information_value(problem::DecisionProblem, partition::AbstractVector)
-    return value_with_information(problem,
-                                  partition_experiment(partition;
-                                                       states=problem.payoff.states))
+    return value_with_information(
+        problem,
+        partition_experiment(
+            partition;
+            states = problem.payoff.states
+        )
+    )
 end
 
 """
@@ -130,8 +140,10 @@ payoff at each posterior, `Σ_π μ(π) max_a Σ_θ π(θ) Q[a, θ]`, over the f
 actions. With `μ` the [`posterior_distribution`](@ref) of an experiment it is
 DecisionAnalysis's `value_with_information`.
 """
-function value_at_posteriors(problem::DecisionProblem,
-                             μ::FiniteDistribution{<:AbstractVector})
+function value_at_posteriors(
+        problem::DecisionProblem,
+        μ::FiniteDistribution{<:AbstractVector}
+    )
     Q = problem.payoff.Q[problem.feasible, :]
     return sum(p * maximum(Q * π) for (π, p) in _pairs(μ))
 end
@@ -152,13 +164,19 @@ the same statement that gives EVPI at the prior ([`interchange_gap`](@ref)).
 """
 function posterior_payoff(problem::DecisionProblem, experiment::Experiment)
     problem.belief isa FiniteBelief ||
-        throw(BeliefFormError(:posterior_payoff, nameof(typeof(problem.belief)),
-                              "a single finite prior is needed"))
+        throw(
+        BeliefFormError(
+            :posterior_payoff, nameof(typeof(problem.belief)),
+            "a single finite prior is needed"
+        )
+    )
     inv = bayesian_inverse(problem.belief, experiment)
     keep = findall(!iszero, inv.evidence)
     Q = problem.payoff.Q[problem.feasible, :]
-    return (; signals=FiniteDistribution(collect(eachindex(keep)), inv.evidence[keep]),
-            payoff=Q * inv.inverse[:, keep])
+    return (;
+        signals = FiniteDistribution(collect(eachindex(keep)), inv.evidence[keep]),
+        payoff = Q * inv.inverse[:, keep],
+    )
 end
 
 """
@@ -223,7 +241,7 @@ the cells of the partition, everything weighted by the prior mass of the cell):
   same for every action: the prior mass of the cell times the expected value of
   perfect information within the cell.
 """
-struct RegretCoarsening{T<:Real}
+struct RegretCoarsening{T <: Real}
     actions::Vector{Symbol}
     cells::Vector{Any}
     mass::Vector{T}
@@ -234,8 +252,10 @@ struct RegretCoarsening{T<:Real}
 end
 
 function Base.show(io::IO, r::RegretCoarsening)
-    return print(io, "RegretCoarsening(", length(r.actions), " actions, ",
-                 length(r.cells), " cells, total gap ", sum(r.gap), ")")
+    return print(
+        io, "RegretCoarsening(", length(r.actions), " actions, ",
+        length(r.cells), " cells, total gap ", sum(r.gap), ")"
+    )
 end
 
 """
@@ -300,13 +320,21 @@ floating point "best" is exact comparison, so prefer rational inputs.
 """
 function coarsening_is_lossless(problem::DecisionProblem, partition::AbstractVector)
     problem.belief isa FiniteBelief ||
-        throw(BeliefFormError(:coarsening_is_lossless, nameof(typeof(problem.belief)),
-                              "a single finite prior is needed"))
+        throw(
+        BeliefFormError(
+            :coarsening_is_lossless, nameof(typeof(problem.belief)),
+            "a single finite prior is needed"
+        )
+    )
     p = problem.belief.probabilities
     Q = problem.payoff.Q[problem.feasible, :]
     length(partition) == length(p) ||
-        throw(ArgumentError("the partition has $(length(partition)) entries for " *
-                            "$(length(p)) states"))
+        throw(
+        ArgumentError(
+            "the partition has $(length(partition)) entries for " *
+                "$(length(p)) states"
+        )
+    )
     best = [Set(findall(==(maximum(view(Q, :, j))), view(Q, :, j))) for j in axes(Q, 2)]
     for c in unique(partition)
         cols = [j for j in axes(Q, 2) if isequal(partition[j], c) && !iszero(p[j])]
@@ -316,30 +344,40 @@ function coarsening_is_lossless(problem::DecisionProblem, partition::AbstractVec
 end
 
 function _regret_coarsening(problem::DecisionProblem, partition::AbstractVector)
-    problem.belief isa Union{FiniteBelief,PointBelief} ||
-        throw(BeliefFormError(:regret_coarsening, nameof(typeof(problem.belief)),
-                              "the coarsening weights states by a single finite prior"))
+    problem.belief isa Union{FiniteBelief, PointBelief} ||
+        throw(
+        BeliefFormError(
+            :regret_coarsening, nameof(typeof(problem.belief)),
+            "the coarsening weights states by a single finite prior"
+        )
+    )
     states = problem.payoff.states
     length(partition) == length(states) ||
-        throw(ArgumentError("the partition has $(length(partition)) entries for the " *
-                            "$(length(states)) states of the payoff table"))
+        throw(
+        ArgumentError(
+            "the partition has $(length(partition)) entries for the " *
+                "$(length(states)) states of the payoff table"
+        )
+    )
     p = problem.belief isa PointBelief ?
         [s == problem.belief.state ? 1 // 1 : 0 // 1 for s in states] :
         problem.belief.probabilities
     Q = problem.payoff.Q[problem.feasible, :]
-    R = maximum(Q; dims=1) .- Q
+    R = maximum(Q; dims = 1) .- Q
     cells = unique(partition)
     member = [isequal(partition[j], c) ? 1 : 0 for j in eachindex(partition), c in cells]
     weights = p .* member                        # [θ, c] = p(θ) if θ ∈ c
     coarse_payoff = Q * weights
-    coarse_regret = maximum(coarse_payoff; dims=1) .- coarse_payoff
+    coarse_regret = maximum(coarse_payoff; dims = 1) .- coarse_payoff
     coarsened_regret = R * weights
-    gap = vec(maximum(Q; dims=1) * weights) .- vec(maximum(coarse_payoff; dims=1))
+    gap = vec(maximum(Q; dims = 1) * weights) .- vec(maximum(coarse_payoff; dims = 1))
     T = promote_type(eltype(coarse_payoff), eltype(gap))
-    return RegretCoarsening{T}(feasible_actions(problem), collect(Any, cells),
-                               convert(Vector{T}, vec(sum(weights; dims=1))),
-                               convert(Matrix{T}, coarse_payoff),
-                               convert(Matrix{T}, coarse_regret),
-                               convert(Matrix{T}, coarsened_regret),
-                               convert(Vector{T}, gap))
+    return RegretCoarsening{T}(
+        feasible_actions(problem), collect(Any, cells),
+        convert(Vector{T}, vec(sum(weights; dims = 1))),
+        convert(Matrix{T}, coarse_payoff),
+        convert(Matrix{T}, coarse_regret),
+        convert(Matrix{T}, coarsened_regret),
+        convert(Vector{T}, gap)
+    )
 end

@@ -14,13 +14,15 @@ is better in every coordinate): `points[i]` is a payoff vector of length
 Two `ParetoFrontValue`s are equal (`==`) when they share the same `objectives` and the
 same set of non-dominated payoff vectors. Exact integer/rational entries stay exact.
 """
-struct ParetoFrontValue{T<:Real,L}
+struct ParetoFrontValue{T <: Real, L}
     objectives::Vector{Symbol}
     points::Vector{Vector{T}}
     labels::Vector{L}
-    function ParetoFrontValue(objectives::AbstractVector{Symbol},
-                              points::AbstractVector{<:AbstractVector{T}},
-                              labels::AbstractVector{L}) where {T<:Real,L}
+    function ParetoFrontValue(
+            objectives::AbstractVector{Symbol},
+            points::AbstractVector{<:AbstractVector{T}},
+            labels::AbstractVector{L}
+        ) where {T <: Real, L}
         k = length(objectives)
         k >= 1 || throw(ArgumentError("ParetoFrontValue requires at least one objective"))
         allunique(objectives) ||
@@ -31,8 +33,10 @@ struct ParetoFrontValue{T<:Real,L}
             length(pt) == k ||
                 throw(ArgumentError("point of length $(length(pt)) for $k objectives"))
         end
-        return new{T,L}(collect(Symbol, objectives), [collect(T, pt) for pt in points],
-                        collect(L, labels))
+        return new{T, L}(
+            collect(Symbol, objectives), [collect(T, pt) for pt in points],
+            collect(L, labels)
+        )
     end
 end
 
@@ -44,15 +48,17 @@ function Base.:(==)(a::ParetoFrontValue, b::ParetoFrontValue)
 end
 
 function Base.show(io::IO, f::ParetoFrontValue)
-    return print(io, "ParetoFrontValue(", join(f.objectives, ", "), "; ", length(f),
-                 " point", length(f) == 1 ? "" : "s", ")")
+    return print(
+        io, "ParetoFrontValue(", join(f.objectives, ", "), "; ", length(f),
+        " point", length(f) == 1 ? "" : "s", ")"
+    )
 end
 
-function _vec_dominates(u::AbstractVector, v::AbstractVector; atol::Real=0, rtol::Real=0)
+function _vec_dominates(u::AbstractVector, v::AbstractVector; atol::Real = 0, rtol::Real = 0)
     strict = false
     @inbounds for i in eachindex(u, v)
         tol = iszero(atol) && iszero(rtol) ? zero(u[i] - v[i]) :
-              max(atol, rtol * max(abs(u[i]), abs(v[i])))
+            max(atol, rtol * max(abs(u[i]), abs(v[i])))
         u[i] + tol < v[i] && return false
         if u[i] > v[i] + tol
             strict = true
@@ -61,7 +67,7 @@ function _vec_dominates(u::AbstractVector, v::AbstractVector; atol::Real=0, rtol
     return strict
 end
 
-function _vec_equal(u::AbstractVector, v::AbstractVector; atol::Real=0, rtol::Real=0)
+function _vec_equal(u::AbstractVector, v::AbstractVector; atol::Real = 0, rtol::Real = 0)
     iszero(atol) && iszero(rtol) && return u == v
     @inbounds for i in eachindex(u, v)
         tol = max(atol, rtol * max(abs(u[i]), abs(v[i])))
@@ -80,8 +86,10 @@ deduplicating identical payoff vectors (retaining the first label). Matches Lean
 the returned front or strictly dominated by a point on it (`exists_mem_paretoFilter_ge`),
 and applying `pareto_frontier` twice is idempotent (`paretoFilter_idempotent`).
 """
-function pareto_frontier(points::AbstractVector{<:AbstractVector{<:Real}}; labels=nothing,
-                         objectives=nothing, atol::Real=0, rtol::Real=0)
+function pareto_frontier(
+        points::AbstractVector{<:AbstractVector{<:Real}}; labels = nothing,
+        objectives = nothing, atol::Real = 0, rtol::Real = 0
+    )
     isempty(points) &&
         throw(ArgumentError("pareto_frontier requires at least one payoff vector"))
     k = length(first(points))
@@ -93,7 +101,7 @@ function pareto_frontier(points::AbstractVector{<:AbstractVector{<:Real}}; label
     length(labs) == length(vecs) ||
         throw(ArgumentError("$(length(labs)) labels for $(length(vecs)) points"))
     objs = objectives === nothing ? [Symbol(:obj_, i) for i in 1:k] :
-           Symbol[Symbol(o) for o in objectives]
+        Symbol[Symbol(o) for o in objectives]
     keep_pts = Vector{T}[]
     keep_labs = eltype(labs)[]
     for i in eachindex(vecs)
@@ -114,8 +122,8 @@ function pareto_frontier(points::AbstractVector{<:AbstractVector{<:Real}}; label
     return ParetoFrontValue(objs, keep_pts, keep_labs)
 end
 
-function pareto_frontier(f::ParetoFrontValue; atol::Real=0, rtol::Real=0)
-    return pareto_frontier(f.points; labels=f.labels, objectives=f.objectives, atol, rtol)
+function pareto_frontier(f::ParetoFrontValue; atol::Real = 0, rtol::Real = 0)
+    return pareto_frontier(f.points; labels = f.labels, objectives = f.objectives, atol, rtol)
 end
 
 """
@@ -127,18 +135,22 @@ Pruned Minkowski sum of two Pareto fronts over the same objectives:
 and `G` before adding yields the exact same global Pareto front as adding first and
 pruning afterward.
 """
-function pareto_sum(F::ParetoFrontValue, G::ParetoFrontValue; atol::Real=0, rtol::Real=0)
+function pareto_sum(F::ParetoFrontValue, G::ParetoFrontValue; atol::Real = 0, rtol::Real = 0)
     F.objectives == G.objectives ||
-        throw(ArgumentError("pareto_sum requires matching objectives: $(F.objectives) " *
-                            "vs $(G.objectives)"))
+        throw(
+        ArgumentError(
+            "pareto_sum requires matching objectives: $(F.objectives) " *
+                "vs $(G.objectives)"
+        )
+    )
     T = promote_type(eltype(first(F.points)), eltype(first(G.points)))
     pts = Vector{T}[]
-    labs = Tuple{eltype(F.labels),eltype(G.labels)}[]
+    labs = Tuple{eltype(F.labels), eltype(G.labels)}[]
     for (u, lf) in zip(F.points, F.labels), (v, lg) in zip(G.points, G.labels)
         push!(pts, T[u[i] + v[i] for i in eachindex(u)])
         push!(labs, (lf, lg))
     end
-    return pareto_frontier(pts; labels=labs, objectives=F.objectives, atol, rtol)
+    return pareto_frontier(pts; labels = labs, objectives = F.objectives, atol, rtol)
 end
 
 function _pareto_scale(c::Real, F::ParetoFrontValue)
@@ -161,9 +173,11 @@ By Lean theorem S3 (`paretoFilter_weightedMinkowski_eq`), pruning each outcome's
 front before pulling back through `K` yields the **exact same** Pareto front as
 enumerating all outcome-contingent policies and pruning globally.
 """
-function pareto_pullback(K::AbstractMatrix{<:Real},
-                         fronts::AbstractVector{<:ParetoFrontValue}; atol::Real=0,
-                         rtol::Real=0)
+function pareto_pullback(
+        K::AbstractMatrix{<:Real},
+        fronts::AbstractVector{<:ParetoFrontValue}; atol::Real = 0,
+        rtol::Real = 0
+    )
     ny, nx = size(K)
     length(fronts) == ny ||
         throw(ArgumentError("kernel has $ny outcomes for $(length(fronts)) fronts"))
@@ -180,9 +194,13 @@ function pareto_pullback(K::AbstractMatrix{<:Real},
             w = K[y, x]
             iszero(w) && continue
             branch = _pareto_scale(w, fronts[y])
-            branch_labeled = ParetoFrontValue(objs, branch.points,
-                                              [Pair{Int,Any}[y => l]
-                                               for l in branch.labels])
+            branch_labeled = ParetoFrontValue(
+                objs, branch.points,
+                [
+                    Pair{Int, Any}[y => l]
+                        for l in branch.labels
+                ]
+            )
             if acc === nothing
                 acc = pareto_frontier(branch_labeled; atol, rtol)
             else
@@ -193,7 +211,7 @@ function pareto_pullback(K::AbstractMatrix{<:Real},
         end
         if acc === nothing
             T = promote_type(eltype(K), eltype(first(first(fronts).points)))
-            return ParetoFrontValue(objs, [zeros(T, k)], [Pair{Int,Any}[]])
+            return ParetoFrontValue(objs, [zeros(T, k)], [Pair{Int, Any}[]])
         end
         return acc
     end
@@ -213,7 +231,7 @@ function _resolve_objectives(p::DecisionPipeline, objectives)
         return util_names, [Symbol[u] for u in util_names]
     end
     pairs_list = objectives isa NamedTuple ? collect(pairs(objectives)) :
-                 collect(objectives)
+        collect(objectives)
     isempty(pairs_list) &&
         throw(ArgumentError("objectives must name at least one objective"))
     names = Symbol[]
@@ -223,17 +241,21 @@ function _resolve_objectives(p::DecisionPipeline, objectives)
         if item isa Pair
             oname = Symbol(first(item))
             raw = last(item)
-            boxes = raw isa Union{Symbol,AbstractString} ? Symbol[Symbol(raw)] :
-                    Symbol[Symbol(b) for b in raw]
+            boxes = raw isa Union{Symbol, AbstractString} ? Symbol[Symbol(raw)] :
+                Symbol[Symbol(b) for b in raw]
         else
             oname = Symbol(item)
             boxes = Symbol[oname]
         end
         for b in boxes
             b in util_set ||
-                throw(PipelineStructureError("objective `$oname` names utility box " *
-                                             "`$b`, which is not a utility box of the " *
-                                             "pipeline ($util_names)"))
+                throw(
+                PipelineStructureError(
+                    "objective `$oname` names utility box " *
+                        "`$b`, which is not a utility box of the " *
+                        "pipeline ($util_names)"
+                )
+            )
         end
         push!(names, oname)
         push!(groups, boxes)
@@ -246,7 +268,7 @@ end
 function _restrict_utilities(p::DecisionPipeline, keep_utils::Vector{Symbol})
     keep_set = Set(keep_utils)
     specs = [s for s in _specs(p) if s.kind !== :utility || s.name in keep_set]
-    return _assemble(_axes(p), specs, p.inputs, p.outputs; history=p.history)
+    return _assemble(_axes(p), specs, p.inputs, p.outputs; history = p.history)
 end
 
 # Enumerate all deterministic policies for the open policy boxes of `p`.
@@ -254,19 +276,21 @@ function _deterministic_policies(p::DecisionPipeline)
     open = _open_policies(p)
     isempty(open) && return [NamedTuple()]
     per_box = map(open) do s
-        action_axis = _axis(p, s.out)
+        action_axis = _axis(p, _box_out(s))
         obs_axes = FiniteAxis[_axis(p, w) for w in s.ins]
         obs_shape = Tuple(length(a) for a in obs_axes)
-        nobs = prod(obs_shape; init=1)
+        nobs = prod(obs_shape; init = 1)
         return map(Iterators.product(ntuple(_ -> action_axis.labels, nobs)...)) do choice
             arr = isempty(obs_shape) ? first(choice) :
-                  reshape(collect(Symbol, choice), obs_shape)
+                reshape(collect(Symbol, choice), obs_shape)
             return s.name => arr
         end
     end
-    return vec(map(Iterators.product(per_box...)) do tup
-                   return NamedTuple{Tuple(first.(tup))}(Tuple(last.(tup)))
-               end)
+    return vec(
+        map(Iterators.product(per_box...)) do tup
+            return NamedTuple{Tuple(first.(tup))}(Tuple(last.(tup)))
+        end
+    )
 end
 
 # Expected objective vector per input state for a bound pipeline `q`.
@@ -279,7 +303,7 @@ function _bound_objective_vectors(q::DecisionPipeline, obj_groups::Vector{Vector
         end
         vk = evaluate(_restrict_utilities(q, boxes))
         W = reshape(vk.reward, nout, nin)
-        return vec(sum(W; dims=1))
+        return vec(sum(W; dims = 1))
     end
     T = mapreduce(eltype, promote_type, per_obj)
     return [T[per_obj[j][x] for j in eachindex(per_obj)] for x in 1:nin]
@@ -298,8 +322,10 @@ whose utilities add, e.g. `[:frogs => (:frogs_1, :frogs_2), :effort => (:effort_
 [`ParetoFrontValue`](@ref) at `inputs[i]`, labelled by the attaining deterministic
 policies of `p`'s open policy boxes. Exact in, exact out on rationals.
 """
-function open_pareto_front(p::DecisionPipeline; objectives=nothing, atol::Real=0,
-                           rtol::Real=0)
+function open_pareto_front(
+        p::DecisionPipeline; objectives = nothing, atol::Real = 0,
+        rtol::Real = 0
+    )
     obj_names, obj_groups = _resolve_objectives(p, objectives)
     inputs = isempty(p.inputs) ? [()] : joint_states(dom(p))
     nin = length(inputs)
@@ -315,9 +341,9 @@ function open_pareto_front(p::DecisionPipeline; objectives=nothing, atol::Real=0
     fronts = map(1:nin) do x
         T = mapreduce(v -> mapreduce(typeof, promote_type, v), promote_type, by_input[x])
         pts = Vector{T}[T[T(c) for c in v] for v in by_input[x]]
-        return pareto_frontier(pts; labels=policies, objectives=obj_names, atol, rtol)
+        return pareto_frontier(pts; labels = policies, objectives = obj_names, atol, rtol)
     end
-    return (; inputs, objectives=obj_names, fronts)
+    return (; inputs, objectives = obj_names, fronts)
 end
 
 """
@@ -341,18 +367,28 @@ pairing the utility boxes of `p1` and `p2` in order when they have the same coun
 Returns `(; inputs, objectives, fronts)` matching `open_pareto_front(compose(p1, p2);
 objectives)` identically.
 """
-function pareto_compose(p1::DecisionPipeline, p2::DecisionPipeline; objectives=nothing,
-                        atol::Real=0, rtol::Real=0)
-    codom(p1) == dom(p2) || throw(WireMismatchError(:pareto_compose, nothing, codom(p1),
-                                                    dom(p2)))
+function pareto_compose(
+        p1::DecisionPipeline, p2::DecisionPipeline; objectives = nothing,
+        atol::Real = 0, rtol::Real = 0
+    )
+    codom(p1) == dom(p2) || throw(
+        WireMismatchError(
+            :pareto_compose, nothing, codom(p1),
+            dom(p2)
+        )
+    )
     _check_disjoint(:pareto_compose, p1, p2, p1.outputs)
     for s in _open_policies(p2)
         issubset(p2.inputs, s.ins) ||
-            throw(PipelineStructureError("`pareto_compose`: open policy box `$(s.name)` " *
-                                         "in the second pipeline does not observe all " *
-                                         "interface wires $(p2.inputs) (it observes " *
-                                         "$(s.ins)), so local Pareto fronts cannot be " *
-                                         "chosen conditionally on the interface"))
+            throw(
+            PipelineStructureError(
+                "`pareto_compose`: open policy box `$(s.name)` " *
+                    "in the second pipeline does not observe all " *
+                    "interface wires $(p2.inputs) (it observes " *
+                    "$(s.ins)), so local Pareto fronts cannot be " *
+                    "chosen conditionally on the interface"
+            )
+        )
     end
     u1 = Symbol[s.name for s in _specs(p1) if s.kind === :utility]
     u2 = Symbol[s.name for s in _specs(p2) if s.kind === :utility]
@@ -362,26 +398,34 @@ function pareto_compose(p1::DecisionPipeline, p2::DecisionPipeline; objectives=n
     g2 = Vector{Symbol}[]
     if objectives === nothing
         (length(u1) == length(u2) && !isempty(u1)) ||
-            throw(PipelineStructureError("`pareto_compose`: give `objectives` explicitly " *
-                                         "when the two pipelines do not have the same " *
-                                         "nonempty number of utility boxes " *
-                                         "($(length(u1)) vs $(length(u2)))"))
+            throw(
+            PipelineStructureError(
+                "`pareto_compose`: give `objectives` explicitly " *
+                    "when the two pipelines do not have the same " *
+                    "nonempty number of utility boxes " *
+                    "($(length(u1)) vs $(length(u2)))"
+            )
+        )
         obj_names = copy(u1)
         g1 = [Symbol[b] for b in u1]
         g2 = [Symbol[b] for b in u2]
     else
         pairs_list = objectives isa NamedTuple ? collect(pairs(objectives)) :
-                     collect(objectives)
+            collect(objectives)
         isempty(pairs_list) &&
             throw(ArgumentError("objectives must name at least one objective"))
         for item in pairs_list
             item isa Pair ||
-                throw(ArgumentError("each objective in `pareto_compose` must be " *
-                                    "`name => boxes`, got $item"))
+                throw(
+                ArgumentError(
+                    "each objective in `pareto_compose` must be " *
+                        "`name => boxes`, got $item"
+                )
+            )
             oname = Symbol(first(item))
             raw = last(item)
-            boxes = raw isa Union{Symbol,AbstractString} ? Symbol[Symbol(raw)] :
-                    Symbol[Symbol(b) for b in raw]
+            boxes = raw isa Union{Symbol, AbstractString} ? Symbol[Symbol(raw)] :
+                Symbol[Symbol(b) for b in raw]
             b1 = Symbol[]
             b2 = Symbol[]
             for b in boxes
@@ -390,8 +434,12 @@ function pareto_compose(p1::DecisionPipeline, p2::DecisionPipeline; objectives=n
                 elseif b in u2_set
                     push!(b2, b)
                 else
-                    throw(PipelineStructureError("objective `$oname` names utility box " *
-                                                 "`$b`, which is in neither pipeline"))
+                    throw(
+                        PipelineStructureError(
+                            "objective `$oname` names utility box " *
+                                "`$b`, which is in neither pipeline"
+                        )
+                    )
                 end
             end
             push!(obj_names, oname)
@@ -402,8 +450,10 @@ function pareto_compose(p1::DecisionPipeline, p2::DecisionPipeline; objectives=n
             throw(ArgumentError("objective names must be distinct: $obj_names"))
     end
     # Local Pareto fronts of p2 for each interface state y ∈ Y.
-    f2 = open_pareto_front(p2; objectives=[n => bs for (n, bs) in zip(obj_names, g2)],
-                           atol, rtol)
+    f2 = open_pareto_front(
+        p2; objectives = [n => bs for (n, bs) in zip(obj_names, g2)],
+        atol, rtol
+    )
     inputs = isempty(p1.inputs) ? [()] : joint_states(dom(p1))
     nin = length(inputs)
     pols1 = _deterministic_policies(p1)
@@ -422,11 +472,15 @@ function pareto_compose(p1::DecisionPipeline, p2::DecisionPipeline; objectives=n
         end
     end
     fronts = map(1:nin) do x
-        T = mapreduce(v -> mapreduce(typeof, promote_type, v), promote_type,
-                      by_input_pts[x])
+        T = mapreduce(
+            v -> mapreduce(typeof, promote_type, v), promote_type,
+            by_input_pts[x]
+        )
         pts = Vector{T}[T[T(c) for c in v] for v in by_input_pts[x]]
-        return pareto_frontier(pts; labels=by_input_labs[x], objectives=obj_names, atol,
-                               rtol)
+        return pareto_frontier(
+            pts; labels = by_input_labs[x], objectives = obj_names, atol,
+            rtol
+        )
     end
-    return (; inputs, objectives=obj_names, fronts)
+    return (; inputs, objectives = obj_names, fronts)
 end

@@ -165,7 +165,7 @@ julia scripts/sync_vignettes.jl [--check]                         # copy the ren
 
 ## Style
 
-JuliaFormatter `yas`; `snake_case` functions, `CamelCase` types, a leading underscore for internals;
+Formatted with `Runic.jl`; `snake_case` functions, `CamelCase` types, a leading underscore for internals;
 British spelling in prose and American in identifiers; no emojis. A docstring on every exported name,
 enforced by `test/test_docstrings.jl`. Typed exceptions in `src/errors.jl` under
 `CategoricalDecisionAnalysisError` (ADR 0013); invalid arguments and keywords raise `ArgumentError`;

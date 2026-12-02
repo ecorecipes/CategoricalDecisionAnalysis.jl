@@ -114,7 +114,7 @@ struct RewardMonad <: UncertaintyMonad end
 _exact(::Type{<:Integer}) = true
 _exact(::Type{<:Rational}) = true
 _exact(::Type) = false
-_default_atol(::Type{T}) where {T} = _exact(T) ? 0 : 1e-9
+_default_atol(::Type{T}) where {T} = _exact(T) ? 0 : 1.0e-9
 
 """
     FiniteDistribution(outcomes, probabilities; atol)
@@ -138,29 +138,41 @@ julia> ExpectationAlgebra()(FiniteDistribution([10, 20], [1 // 4, 3 // 4]))
 35//2
 ```
 """
-struct FiniteDistribution{X,T<:Real}
+struct FiniteDistribution{X, T <: Real}
     outcomes::Vector{X}
     probabilities::Vector{T}
-    global function _distribution(outcomes::Vector{X},
-                                  probabilities::Vector{T}) where {X,T<:Real}
-        return new{X,T}(outcomes, probabilities)
+    global function _distribution(
+            outcomes::Vector{X},
+            probabilities::Vector{T}
+        ) where {X, T <: Real}
+        return new{X, T}(outcomes, probabilities)
     end
 end
 
-function FiniteDistribution(outcomes::AbstractVector, probabilities::AbstractVector{T};
-                            atol::Real=_default_atol(T)) where {T<:Real}
+function FiniteDistribution(
+        outcomes::AbstractVector, probabilities::AbstractVector{T};
+        atol::Real = _default_atol(T)
+    ) where {T <: Real}
     length(outcomes) == length(probabilities) ||
-        throw(ArgumentError("$(length(outcomes)) outcomes for " *
-                            "$(length(probabilities)) probabilities"))
+        throw(
+        ArgumentError(
+            "$(length(outcomes)) outcomes for " *
+                "$(length(probabilities)) probabilities"
+        )
+    )
     isempty(outcomes) &&
         throw(InvalidBeliefError("a distribution needs at least one outcome"))
     all(p -> isfinite(p) && p >= -atol, probabilities) ||
         throw(InvalidBeliefError("the probabilities have a negative or non-finite entry"))
     abs(sum(probabilities) - 1) <= atol ||
-        throw(InvalidBeliefError("the probabilities sum to $(sum(probabilities)), " *
-                                 "not to one"))
+        throw(
+        InvalidBeliefError(
+            "the probabilities sum to $(sum(probabilities)), " *
+                "not to one"
+        )
+    )
     X = eltype(outcomes)
-    index = Dict{X,Int}()
+    index = Dict{X, Int}()
     xs, ps = X[], T[]
     for (x, p) in zip(outcomes, probabilities)
         p > 0 || continue
@@ -196,7 +208,7 @@ end
 
 Whether two distributions have the same support and probabilities within `atol`.
 """
-function Base.isapprox(a::FiniteDistribution, b::FiniteDistribution; atol::Real=1e-9)
+function Base.isapprox(a::FiniteDistribution, b::FiniteDistribution; atol::Real = 1.0e-9)
     length(a.outcomes) == length(b.outcomes) || return false
     for (x, p) in _pairs(a)
         i = findfirst(isequal(x), b.outcomes)
@@ -217,7 +229,7 @@ end
 The probability that `d` gives to the outcome `x`; zero for an outcome outside the
 support.
 """
-function probability_of(d::FiniteDistribution{X,T}, x) where {X,T}
+function probability_of(d::FiniteDistribution{X, T}, x) where {X, T}
     i = findfirst(isequal(x), d.outcomes)
     return i === nothing ? zero(T) : d.probabilities[i]
 end
@@ -271,17 +283,21 @@ not be an extreme point; [`prune_generators`](@ref) removes those that are not.
 for two hulls to be the same set. [`same_hull`](@ref) decides equality of the hulls
 themselves (by linear programme), and is what the monad laws hold up to.
 """
-struct CredalHull{X,T<:Real}
-    generators::Vector{FiniteDistribution{X,T}}
+struct CredalHull{X, T <: Real}
+    generators::Vector{FiniteDistribution{X, T}}
     function CredalHull(generators::AbstractVector{<:FiniteDistribution})
         isempty(generators) &&
             throw(ArgumentError("a CredalHull needs at least one generating distribution"))
         X = mapreduce(g -> eltype(g.outcomes), typejoin, generators)
         T = mapreduce(g -> eltype(g.probabilities), promote_type, generators)
-        gs = FiniteDistribution{X,T}[_distribution(convert(Vector{X}, g.outcomes),
-                                                   convert(Vector{T}, g.probabilities))
-                                     for g in generators]
-        return new{X,T}(unique(gs))
+        gs = FiniteDistribution{X, T}[
+            _distribution(
+                convert(Vector{X}, g.outcomes),
+                convert(Vector{T}, g.probabilities)
+            )
+                for g in generators
+        ]
+        return new{X, T}(unique(gs))
     end
 end
 
@@ -292,8 +308,10 @@ Base.isequal(a::CredalHull, b::CredalHull) = a == b
 Base.hash(c::CredalHull, h::UInt) = hash(Set(c.generators), hash(:CredalHull, h))
 
 function Base.show(io::IO, c::CredalHull)
-    return print(io, "CredalHull with ", length(c.generators), " generator",
-                 length(c.generators) == 1 ? "" : "s")
+    return print(
+        io, "CredalHull with ", length(c.generators), " generator",
+        length(c.generators) == 1 ? "" : "s"
+    )
 end
 
 # Unit, bind, map, join
@@ -337,35 +355,49 @@ end
 
 function _mixture(weights::AbstractVector, images::AbstractVector)
     all(q -> q isa FiniteDistribution, images) ||
-        throw(MonadMismatchError(:monad_bind, DistributionMonad(), typeof(first(images)),
-                                 "the step must return a FiniteDistribution"))
+        throw(
+        MonadMismatchError(
+            :monad_bind, DistributionMonad(), typeof(first(images)),
+            "the step must return a FiniteDistribution"
+        )
+    )
     X = mapreduce(q -> eltype(q.outcomes), typejoin, images)
-    T = promote_type(eltype(weights),
-                     mapreduce(q -> eltype(q.probabilities), promote_type, images))
+    T = promote_type(
+        eltype(weights),
+        mapreduce(q -> eltype(q.probabilities), promote_type, images)
+    )
     xs, ps = X[], T[]
     for (w, q) in zip(weights, images), (y, p) in _pairs(q)
         push!(xs, y)
         push!(ps, w * p)
     end
-    return FiniteDistribution(xs, ps; atol=_exact(T) ? 0 : 1e-6)
+    return FiniteDistribution(xs, ps; atol = _exact(T) ? 0 : 1.0e-6)
 end
 
 function monad_bind(::PowersetMonad, m::FiniteSubset, f)
     images = [f(x) for x in m.elements]
     all(s -> s isa FiniteSubset, images) ||
-        throw(MonadMismatchError(:monad_bind, PowersetMonad(), typeof(first(images)),
-                                 "the step must return a FiniteSubset"))
+        throw(
+        MonadMismatchError(
+            :monad_bind, PowersetMonad(), typeof(first(images)),
+            "the step must return a FiniteSubset"
+        )
+    )
     return FiniteSubset(reduce(vcat, [s.elements for s in images]))
 end
 
 function monad_bind(::CredalMonad, m::CredalHull, f)
     out = FiniteDistribution[]
-    cache = Dict{Any,Any}()
+    cache = Dict{Any, Any}()
     for p in m.generators
         images = [get!(() -> f(x), cache, x) for x in p.outcomes]
         all(c -> c isa CredalHull, images) ||
-            throw(MonadMismatchError(:monad_bind, CredalMonad(), typeof(first(images)),
-                                     "the step must return a CredalHull"))
+            throw(
+            MonadMismatchError(
+                :monad_bind, CredalMonad(), typeof(first(images)),
+                "the step must return a CredalHull"
+            )
+        )
         for choice in Iterators.product((c.generators for c in images)...)
             push!(out, _mixture(p.probabilities, collect(choice)))
         end
@@ -390,16 +422,20 @@ part of the monad, `T f`). Outcomes that `f` identifies are merged. For the
 """
 monad_map(::IdentityMonad, f, m) = f(m)
 function monad_map(::DistributionMonad, f, m::FiniteDistribution)
-    return FiniteDistribution([f(x) for x in m.outcomes], m.probabilities;
-                              atol=_exact(eltype(m.probabilities)) ? 0 : 1e-6)
+    return FiniteDistribution(
+        [f(x) for x in m.outcomes], m.probabilities;
+        atol = _exact(eltype(m.probabilities)) ? 0 : 1.0e-6
+    )
 end
 monad_map(::PowersetMonad, f, m::FiniteSubset) = FiniteSubset([f(x) for x in m.elements])
 function monad_map(::CredalMonad, f, m::CredalHull)
     return CredalHull([monad_map(DistributionMonad(), f, p) for p in m.generators])
 end
 function monad_map(::RewardMonad, f, m::FiniteDistribution)
-    return FiniteDistribution([(r, f(x)) for (r, x) in m.outcomes], m.probabilities;
-                              atol=_exact(eltype(m.probabilities)) ? 0 : 1e-6)
+    return FiniteDistribution(
+        [(r, f(x)) for (r, x) in m.outcomes], m.probabilities;
+        atol = _exact(eltype(m.probabilities)) ? 0 : 1.0e-6
+    )
 end
 
 """
@@ -417,10 +453,12 @@ monad_join(M::UncertaintyMonad, mm) = monad_bind(M, mm, identity)
 # The smallest ℓ∞ distance from `q` to the hull of `gens`, by linear programme
 # (stated as a JuMP model and solved through DecisionAnalysis's `solve_program`):
 #   minimise t  s.t.  −t ≤ Σ_k λ_k p_k(x) − q(x) ≤ t for every x,  Σ λ = 1,  λ ≥ 0.
-function _hull_distance(q::FiniteDistribution, gens::AbstractVector; optimizer=nothing)
+function _hull_distance(q::FiniteDistribution, gens::AbstractVector; optimizer = nothing)
     support = unique(vcat(q.outcomes, reduce(vcat, [g.outcomes for g in gens])))
-    S = promote_type(eltype(q.probabilities),
-                     mapreduce(g -> eltype(g.probabilities), promote_type, gens))
+    S = promote_type(
+        eltype(q.probabilities),
+        mapreduce(g -> eltype(g.probabilities), promote_type, gens)
+    )
     T = _exact(S) ? Rational{BigInt} : Float64
     model = JuMP.GenericModel{T}()
     K = length(gens)
@@ -429,10 +467,14 @@ function _hull_distance(q::FiniteDistribution, gens::AbstractVector; optimizer=n
     simplex = JuMP.@constraint(model, sum(λ) == one(T))
     P = T[T(probability_of(g, x)) for x in support, g in gens]
     b = T[T(probability_of(q, x)) for x in support]
-    upper = JuMP.@constraint(model, [i = eachindex(support)],
-                             sum(P[i, k] * λ[k] for k in 1:K) - t <= b[i])
-    lower = JuMP.@constraint(model, [i = eachindex(support)],
-                             sum(P[i, k] * λ[k] for k in 1:K) + t >= b[i])
+    upper = JuMP.@constraint(
+        model, [i = eachindex(support)],
+        sum(P[i, k] * λ[k] for k in 1:K) - t <= b[i]
+    )
+    lower = JuMP.@constraint(
+        model, [i = eachindex(support)],
+        sum(P[i, k] * λ[k] for k in 1:K) + t >= b[i]
+    )
     JuMP.@objective(model, Min, t)
     prog = DecisionProgram(:hull_membership, model, (; λ, t), (; simplex, upper, lower))
     sol = solve_program(prog; optimizer)
@@ -449,10 +491,16 @@ DecisionAnalysis's `solve_program` (the built-in exact simplex unless an `optimi
 is given): exactly for rational probabilities, and to `atol = 1e-9` in the largest
 coordinate in floating point.
 """
-function in_hull(q::FiniteDistribution, c::CredalHull;
-                 atol::Real=_default_atol(promote_type(eltype(q.probabilities),
-                                                       eltype(first(c.generators).probabilities))),
-                 optimizer=nothing)
+function in_hull(
+        q::FiniteDistribution, c::CredalHull;
+        atol::Real = _default_atol(
+            promote_type(
+                eltype(q.probabilities),
+                eltype(first(c.generators).probabilities)
+            )
+        ),
+        optimizer = nothing
+    )
     any(isequal(q), c.generators) && return true
     return _hull_distance(q, c.generators; optimizer) <= atol
 end
@@ -467,7 +515,7 @@ lists of generators.
 """
 function same_hull(a::CredalHull, b::CredalHull; kw...)
     return all(g -> in_hull(g, b; kw...), a.generators) &&
-           all(g -> in_hull(g, a; kw...), b.generators)
+        all(g -> in_hull(g, a; kw...), b.generators)
 end
 
 """
@@ -477,8 +525,8 @@ The same credal set with every generator removed that lies in the hull of the
 others, so that what is left are its extreme points. One linear programme per
 generator.
 """
-function prune_generators(c::CredalHull; kw...)
-    keep = collect(c.generators)
+function prune_generators(c::CredalHull{X, T}; kw...) where {X, T}
+    keep = copy(c.generators)
     i = 1
     while i <= length(keep) && length(keep) > 1
         others = CredalHull(keep[setdiff(eachindex(keep), i)])
@@ -585,7 +633,7 @@ The algebra of the [`RewardMonad`](@ref) on the reals: the expected total reward
 outcome.
 """
 struct TotalRewardAlgebra <: StructureMap end
-function (::TotalRewardAlgebra)(m::FiniteDistribution{<:Tuple{Real,Real}})
+function (::TotalRewardAlgebra)(m::FiniteDistribution{<:Tuple{Real, Real}})
     return sum(p * (r + v) for ((r, v), p) in _pairs(m))
 end
 
@@ -601,25 +649,27 @@ family); say so with `translation_equivariant = true` (see
 [`is_translation_equivariant`](@ref)). The caller is responsible for `φ_inverse`
 being the inverse of `φ` and for `φ` being increasing.
 """
-struct TransportedAlgebra{A<:StructureMap,F,G} <: StructureMap
+struct TransportedAlgebra{A <: StructureMap, F, G} <: StructureMap
     base::A
     φ::F
     φ_inverse::G
     translation_equivariant::Bool
 end
-function TransportedAlgebra(base::StructureMap, φ, φ_inverse;
-                            translation_equivariant::Bool=false)
+function TransportedAlgebra(
+        base::StructureMap, φ, φ_inverse;
+        translation_equivariant::Bool = false
+    )
     return TransportedAlgebra(base, φ, φ_inverse, translation_equivariant)
 end
 (α::TransportedAlgebra)(m) = α.φ_inverse(α.base(monad_map(monad_of(α.base), α.φ, m)))
 
 function _unit_level(α::Real, what)
     return 0 <= α <= 1 ? α :
-           throw(ArgumentError("$what must lie in [0, 1], got $α"))
+        throw(ArgumentError("$what must lie in [0, 1], got $α"))
 end
 function _tail_level(α::Real, what)
     return 0 < α <= 1 ? α :
-           throw(ArgumentError("$what must lie in (0, 1], got $α"))
+        throw(ArgumentError("$what must lie in (0, 1], got $α"))
 end
 
 """
@@ -630,9 +680,9 @@ The Hurwicz criterion on a non-empty finite set of reals,
 convention of DecisionAnalysis's `Hurwicz`). A structure map of the
 [`PowersetMonad`](@ref) that is **not** an algebra unless `α` is 0 or 1.
 """
-struct HurwiczMap{T<:Real} <: StructureMap
+struct HurwiczMap{T <: Real} <: StructureMap
     α::T
-    HurwiczMap(α::T) where {T<:Real} = new{T}(_unit_level(α, "the optimism index α"))
+    HurwiczMap(α::T) where {T <: Real} = new{T}(_unit_level(α, "the optimism index α"))
 end
 function (h::HurwiczMap)(m::FiniteSubset{<:Real})
     return h.α * maximum(m.elements) + (1 - h.α) * minimum(m.elements)
@@ -670,9 +720,9 @@ structure map of the [`DistributionMonad`](@ref) that is **not** an algebra for
 `α < 1`: the CVaR of a mixture is not the CVaR of the components' CVaRs, which is
 why it cannot be optimised stage by stage.
 """
-struct CVaRMap{T<:Real} <: StructureMap
+struct CVaRMap{T <: Real} <: StructureMap
     α::T
-    CVaRMap(α::T) where {T<:Real} = new{T}(_tail_level(α, "the tail level α"))
+    CVaRMap(α::T) where {T <: Real} = new{T}(_tail_level(α, "the tail level α"))
 end
 function (c::CVaRMap)(m::FiniteDistribution{<:Real})
     order = sortperm(m.outcomes)
@@ -694,9 +744,9 @@ The lower `α`-quantile, `α` in `(0, 1]`, of a distribution on the reals: the
 smallest outcome `x` with `P(X ≤ x) ≥ α`. A structure map of the
 [`DistributionMonad`](@ref) that is **not** an algebra.
 """
-struct QuantileMap{T<:Real} <: StructureMap
+struct QuantileMap{T <: Real} <: StructureMap
     α::T
-    QuantileMap(α::T) where {T<:Real} = new{T}(_tail_level(α, "the level α"))
+    QuantileMap(α::T) where {T <: Real} = new{T}(_tail_level(α, "the level α"))
 end
 function (q::QuantileMap)(m::FiniteDistribution{<:Real})
     order = sortperm(m.outcomes)
@@ -716,9 +766,9 @@ The α-maxmin criterion on a credal set of distributions on the reals,
 one (the convention of DecisionAnalysis's `AlphaMaxmin`). A structure map of the
 [`CredalMonad`](@ref) that is **not** an algebra unless `α` is 0 or 1.
 """
-struct AlphaMaxminMap{T<:Real} <: StructureMap
+struct AlphaMaxminMap{T <: Real} <: StructureMap
     α::T
-    function AlphaMaxminMap(α::T) where {T<:Real}
+    function AlphaMaxminMap(α::T) where {T <: Real}
         return new{T}(_unit_level(α, "the ambiguity-aversion index α"))
     end
 end
@@ -741,17 +791,17 @@ concave structure map of the [`CredalMonad`](@ref) that is **not** an Eilenberg-
 algebra in general (Lean `smoothAmbiguityMap_mono`, `smoothAmbiguityMap_concave`,
 `smoothAmbiguityMap_depends_on_generators`, `smoothAmbiguityMap_credalComp_ne_nested`).
 """
-struct SmoothAmbiguityMap{F,G,W} <: StructureMap
+struct SmoothAmbiguityMap{F, G, W} <: StructureMap
     phi::F
     inverse::G
     weights::W
 end
-function SmoothAmbiguityMap(η::Real; weights=nothing)
+function SmoothAmbiguityMap(η::Real; weights = nothing)
     isfinite(η) || throw(ArgumentError("SmoothAmbiguityMap η must be finite, got $η"))
     w = weights === nothing ? nothing : _check_smooth_weights(weights)
     return SmoothAmbiguityMap(Float64(η), nothing, w)
 end
-function SmoothAmbiguityMap(phi::Function, inverse::Function; weights=nothing)
+function SmoothAmbiguityMap(phi::Function, inverse::Function; weights = nothing)
     w = weights === nothing ? nothing : _check_smooth_weights(weights)
     return SmoothAmbiguityMap(phi, inverse, w)
 end
@@ -769,8 +819,12 @@ function (s::SmoothAmbiguityMap)(c::CredalHull{<:Real})
         fill(1.0 / K, K)
     else
         length(s.weights) == K ||
-            throw(ArgumentError("SmoothAmbiguityMap received $(length(s.weights)) " *
-                                "second-order weights for $K generating priors"))
+            throw(
+            ArgumentError(
+                "SmoothAmbiguityMap received $(length(s.weights)) " *
+                    "second-order weights for $K generating priors"
+            )
+        )
         s.weights
     end
     if s.phi isa Float64
@@ -778,7 +832,7 @@ function (s::SmoothAmbiguityMap)(c::CredalHull{<:Real})
         iszero(η) && return sum(μ[k] * vals[k] for k in 1:K)
         α = -η
         xstar = α < 0 ? minimum(vals[k] for k in 1:K if μ[k] > 0) :
-                maximum(vals[k] for k in 1:K if μ[k] > 0)
+            maximum(vals[k] for k in 1:K if μ[k] > 0)
         total = sum(μ[k] * exp(α * (vals[k] - xstar)) for k in 1:K if μ[k] > 0)
         return xstar + log(total) / α
     end
@@ -792,7 +846,7 @@ The structure map `α ∘ τ` of the source monad of the monad morphism `τ`: th
 aggregator `α` read through `τ`. Built by [`restrict_algebra`](@ref). When `α` is an
 algebra, so is the result.
 """
-struct RestrictedMap{M,A<:StructureMap} <: StructureMap
+struct RestrictedMap{M, A <: StructureMap} <: StructureMap
     morphism::M
     α::A
 end
@@ -804,10 +858,14 @@ end
 The monad whose values the structure map `α` summarises.
 """
 monad_of(::IdentityAlgebra) = IdentityMonad()
-monad_of(::Union{ExpectationAlgebra,CVaRMap,QuantileMap}) = DistributionMonad()
-monad_of(::Union{InfimumAlgebra,SupremumAlgebra,HurwiczMap,LaplaceMap}) = PowersetMonad()
-function monad_of(::Union{LowerExpectationAlgebra,UpperExpectationAlgebra,AlphaMaxminMap,
-                          SmoothAmbiguityMap})
+monad_of(::Union{ExpectationAlgebra, CVaRMap, QuantileMap}) = DistributionMonad()
+monad_of(::Union{InfimumAlgebra, SupremumAlgebra, HurwiczMap, LaplaceMap}) = PowersetMonad()
+function monad_of(
+        ::Union{
+            LowerExpectationAlgebra, UpperExpectationAlgebra, AlphaMaxminMap,
+            SmoothAmbiguityMap,
+        }
+    )
     return CredalMonad()
 end
 monad_of(::TotalRewardAlgebra) = RewardMonad()
@@ -824,10 +882,14 @@ theorems C2, C4 and C5 of the Lean development), and
 numerically on given inputs.
 """
 is_algebra(::StructureMap) = false
-function is_algebra(::Union{IdentityAlgebra,ExpectationAlgebra,InfimumAlgebra,
-                            SupremumAlgebra,
-                            LowerExpectationAlgebra,UpperExpectationAlgebra,
-                            TotalRewardAlgebra})
+function is_algebra(
+        ::Union{
+            IdentityAlgebra, ExpectationAlgebra, InfimumAlgebra,
+            SupremumAlgebra,
+            LowerExpectationAlgebra, UpperExpectationAlgebra,
+            TotalRewardAlgebra,
+        }
+    )
     return true
 end
 is_algebra(α::TransportedAlgebra) = is_algebra(α.base)
@@ -959,24 +1021,28 @@ bound, not a rewrite.
 support of `p`, a much larger set. `monad_morphism(DistributionMonad(),
 CredalMonad())` is the direct one.
 """
-struct MonadMorphism{S<:UncertaintyMonad,T<:UncertaintyMonad}
+struct MonadMorphism{S <: UncertaintyMonad, T <: UncertaintyMonad}
     source::S
     target::T
 end
 
-(τ::MonadMorphism{S,S})(m) where {S<:UncertaintyMonad} = m
-(τ::MonadMorphism{IdentityMonad,T})(x) where {T<:UncertaintyMonad} = monad_unit(τ.target, x)
-(τ::MonadMorphism{IdentityMonad,IdentityMonad})(x) = x
-(::MonadMorphism{DistributionMonad,CredalMonad})(m::FiniteDistribution) = CredalHull([m])
-function (::MonadMorphism{PowersetMonad,CredalMonad})(m::FiniteSubset)
+(τ::MonadMorphism{S, S})(m) where {S <: UncertaintyMonad} = m
+(τ::MonadMorphism{IdentityMonad, T})(x) where {T <: UncertaintyMonad} = monad_unit(τ.target, x)
+(τ::MonadMorphism{IdentityMonad, IdentityMonad})(x) = x
+(::MonadMorphism{DistributionMonad, CredalMonad})(m::FiniteDistribution) = CredalHull([m])
+function (::MonadMorphism{PowersetMonad, CredalMonad})(m::FiniteSubset)
     return CredalHull([_distribution([x], [1]) for x in m.elements])
 end
-function (::MonadMorphism{DistributionMonad,PowersetMonad})(m::FiniteDistribution)
+function (::MonadMorphism{DistributionMonad, PowersetMonad})(m::FiniteDistribution)
     return FiniteSubset(m.outcomes)
 end
 
-const _MORPHISMS = Set([(DistributionMonad, CredalMonad), (PowersetMonad, CredalMonad),
-                        (DistributionMonad, PowersetMonad)])
+const _MORPHISMS = Set(
+    [
+        (DistributionMonad, CredalMonad), (PowersetMonad, CredalMonad),
+        (DistributionMonad, PowersetMonad),
+    ]
+)
 
 """
     has_monad_morphism(source, target) -> Bool
@@ -985,7 +1051,7 @@ Whether [`monad_morphism`](@ref) offers a morphism between the two monads.
 """
 function has_monad_morphism(S::UncertaintyMonad, T::UncertaintyMonad)
     return S == T || (S isa IdentityMonad && !(T isa RewardMonad)) ||
-           (typeof(S), typeof(T)) in _MORPHISMS
+        (typeof(S), typeof(T)) in _MORPHISMS
 end
 
 """
@@ -1003,8 +1069,12 @@ julia> LowerExpectationAlgebra()(τ(FiniteSubset([3, 1, 2])))   # lower expectat
 """
 function monad_morphism(S::UncertaintyMonad, T::UncertaintyMonad)
     has_monad_morphism(S, T) ||
-        throw(MonadMismatchError(:monad_morphism, T, S,
-                                 "there is no monad morphism from $S to $T"))
+        throw(
+        MonadMismatchError(
+            :monad_morphism, T, S,
+            "there is no monad morphism from $S to $T"
+        )
+    )
     return MonadMorphism(S, T)
 end
 
@@ -1019,8 +1089,12 @@ aggregator of different monads fit together when a morphism connects them.
 """
 function restrict_algebra(τ::MonadMorphism, α::StructureMap)
     monad_of(α) == τ.target ||
-        throw(MonadMismatchError(:restrict_algebra, τ.target, monad_of(α),
-                                 "the structure map is not on the target of the morphism"))
+        throw(
+        MonadMismatchError(
+            :restrict_algebra, τ.target, monad_of(α),
+            "the structure map is not on the target of the morphism"
+        )
+    )
     return RestrictedMap(τ, α)
 end
 
@@ -1068,25 +1142,27 @@ certainty-equivalent clause, `Finite/TransportedAlgebra.lean`: `caraCE_pure`,
 function cara_algebra(r::Real)
     isfinite(r) || throw(ArgumentError("CARA risk aversion must be finite, got $r"))
     rf = Float64(r)
-    iszero(rf) && return TransportedAlgebra(ExpectationAlgebra(), float, float;
-                                            translation_equivariant=true)
+    iszero(rf) && return TransportedAlgebra(
+        ExpectationAlgebra(), float, float;
+        translation_equivariant = true
+    )
     φ = x -> -expm1(-rf * float(x)) / rf
     φ_inv = y -> -log1p(-rf * float(y)) / rf
-    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant=true)
+    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant = true)
 end
 
 function structure_map(u::ExponentialUtility)
     u.worst === nothing && return cara_algebra(u.risk_aversion)
     φ = x -> DecisionAnalysis._value(u, x)
     φ_inv = y -> certainty_equivalent(u, [y])
-    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant=false)
+    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant = false)
 end
 
 function structure_map(u::LinearUtility)
     u.worst === nothing && return ExpectationAlgebra()
     φ = x -> DecisionAnalysis._value(u, x)
     φ_inv = y -> certainty_equivalent(u, [y])
-    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant=true)
+    return TransportedAlgebra(ExpectationAlgebra(), φ, φ_inv; translation_equivariant = true)
 end
 
 function admits_backward_induction(a::AbstractAggregator)
@@ -1094,7 +1170,7 @@ function admits_backward_induction(a::AbstractAggregator)
 end
 function admits_backward_induction(rule::DecisionRule)
     return rule.metric.transform isa IdentityTransform && rule.selector isa Optimize &&
-           admits_backward_induction(rule.metric.summary)
+        admits_backward_induction(rule.metric.summary)
 end
 admits_backward_induction(::AbstractRule) = false
 
@@ -1107,7 +1183,7 @@ The monad a DecisionAnalysis belief is a value of: `PointBelief` →
 [`CredalMonad`](@ref).
 """
 belief_monad(::PointBelief) = IdentityMonad()
-belief_monad(::Union{FiniteBelief,SampleBelief}) = DistributionMonad()
+belief_monad(::Union{FiniteBelief, SampleBelief}) = DistributionMonad()
 belief_monad(::ScenarioSet) = PowersetMonad()
 belief_monad(::CredalSet) = CredalMonad()
 
@@ -1133,34 +1209,46 @@ the payoff table for a `PointBelief` read as a distribution or a set. Anything e
 throws [`MonadMismatchError`](@ref).
 """
 belief_value(b::AbstractBelief; kw...) = belief_value(b, belief_monad(b); kw...)
-belief_value(b::PointBelief, ::IdentityMonad; states=nothing) = b.state
-function belief_value(b::PointBelief, M::UncertaintyMonad; states=nothing)
-    M isa RewardMonad && throw(MonadMismatchError(:belief_value, belief_monad(b), M,
-                                                  "a belief carries no reward"))
+belief_value(b::PointBelief, ::IdentityMonad; states = nothing) = b.state
+function belief_value(b::PointBelief, M::UncertaintyMonad; states = nothing)
+    M isa RewardMonad && throw(
+        MonadMismatchError(
+            :belief_value, belief_monad(b), M,
+            "a belief carries no reward"
+        )
+    )
     return monad_morphism(IdentityMonad(), M)(b.state)
 end
-function belief_value(b::Union{FiniteBelief,SampleBelief}, ::DistributionMonad;
-                      states=nothing)
+function belief_value(
+        b::Union{FiniteBelief, SampleBelief}, ::DistributionMonad;
+        states = nothing
+    )
     return _state_distribution(state_labels(b), probabilities(b))
 end
-function belief_value(b::Union{FiniteBelief,SampleBelief,CredalSet}, ::PowersetMonad;
-                      states=nothing)
+function belief_value(
+        b::Union{FiniteBelief, SampleBelief, CredalSet}, ::PowersetMonad;
+        states = nothing
+    )
     return FiniteSubset(state_labels(b))
 end
-function belief_value(b::Union{FiniteBelief,SampleBelief}, ::CredalMonad; states=nothing)
+function belief_value(b::Union{FiniteBelief, SampleBelief}, ::CredalMonad; states = nothing)
     return CredalHull([_state_distribution(state_labels(b), probabilities(b))])
 end
-belief_value(b::ScenarioSet, ::PowersetMonad; states=nothing) = FiniteSubset(b.states)
-function belief_value(b::ScenarioSet, ::CredalMonad; states=nothing)
+belief_value(b::ScenarioSet, ::PowersetMonad; states = nothing) = FiniteSubset(b.states)
+function belief_value(b::ScenarioSet, ::CredalMonad; states = nothing)
     return monad_morphism(PowersetMonad(), CredalMonad())(FiniteSubset(b.states))
 end
-function belief_value(b::CredalSet, ::CredalMonad; states=nothing)
+function belief_value(b::CredalSet, ::CredalMonad; states = nothing)
     return CredalHull([_state_distribution(b.states, p) for p in b.points])
 end
-function belief_value(b::AbstractBelief, M::UncertaintyMonad; states=nothing)
-    return throw(MonadMismatchError(:belief_value, belief_monad(b), M,
-                                    "there is no monad morphism from the belief's monad to " *
-                                    "the one asked for"))
+function belief_value(b::AbstractBelief, M::UncertaintyMonad; states = nothing)
+    return throw(
+        MonadMismatchError(
+            :belief_value, belief_monad(b), M,
+            "there is no monad morphism from the belief's monad to " *
+                "the one asked for"
+        )
+    )
 end
 
 # Kleisli maps
@@ -1180,25 +1268,37 @@ Build one from a column-stochastic matrix or a `FiniteKernel` with
 [`kleisli_map`](@ref); compose with [`kleisli_compose`](@ref); pull a utility back
 along it with [`value_pullback`](@ref).
 """
-struct KleisliMap{M<:UncertaintyMonad,X,Y}
+struct KleisliMap{M <: UncertaintyMonad, X, Y}
     monad::M
     dom::Vector{X}
     codom::Vector{Y}
     images::Vector{Any}
-    function KleisliMap(monad::M, dom::AbstractVector, codom::AbstractVector,
-                        images::AbstractVector) where {M<:UncertaintyMonad}
+    function KleisliMap(
+            monad::M, dom::AbstractVector, codom::AbstractVector,
+            images::AbstractVector
+        ) where {M <: UncertaintyMonad}
         length(dom) == length(images) ||
-            throw(ArgumentError("$(length(dom)) points in the domain for " *
-                                "$(length(images)) images"))
+            throw(
+            ArgumentError(
+                "$(length(dom)) points in the domain for " *
+                    "$(length(images)) images"
+            )
+        )
         allunique(dom) || throw(ArgumentError("the points of the domain repeat"))
         allunique(codom) || throw(ArgumentError("the points of the codomain repeat"))
         for m in images, y in _outcomes(monad, m)
             any(isequal(y), codom) ||
-                throw(ArgumentError("the image contains $y, which is not a point of " *
-                                    "the codomain"))
+                throw(
+                ArgumentError(
+                    "the image contains $y, which is not a point of " *
+                        "the codomain"
+                )
+            )
         end
-        return new{M,eltype(dom),eltype(codom)}(monad, collect(dom), collect(codom),
-                                                collect(Any, images))
+        return new{M, eltype(dom), eltype(codom)}(
+            monad, collect(dom), collect(codom),
+            collect(Any, images)
+        )
     end
 end
 
@@ -1210,8 +1310,12 @@ function _outcomes(::CredalMonad, m::CredalHull)
 end
 _outcomes(::RewardMonad, m::FiniteDistribution) = unique(last.(m.outcomes))
 function _outcomes(M::UncertaintyMonad, m)
-    return throw(MonadMismatchError(:KleisliMap, M, typeof(m),
-                                    "the image is not a value of the monad"))
+    return throw(
+        MonadMismatchError(
+            :KleisliMap, M, typeof(m),
+            "the image is not a value of the monad"
+        )
+    )
 end
 
 function (f::KleisliMap)(x)
@@ -1221,8 +1325,10 @@ function (f::KleisliMap)(x)
 end
 
 function Base.show(io::IO, f::KleisliMap)
-    return print(io, "KleisliMap(", nameof(typeof(f.monad)), ", ", length(f.dom), " → ",
-                 length(f.codom), " points)")
+    return print(
+        io, "KleisliMap(", nameof(typeof(f.monad)), ", ", length(f.dom), " → ",
+        length(f.codom), " points)"
+    )
 end
 
 """
@@ -1247,14 +1353,24 @@ maps must be of the same monad ([`MonadMismatchError`](@ref)) and the codomain o
 """
 function kleisli_compose(f::KleisliMap, g::KleisliMap)
     f.monad == g.monad ||
-        throw(MonadMismatchError(:kleisli_compose, f.monad, g.monad,
-                                 "carry one map along a monad morphism first " *
-                                 "(`change_monad`)"))
+        throw(
+        MonadMismatchError(
+            :kleisli_compose, f.monad, g.monad,
+            "carry one map along a monad morphism first " *
+                "(`change_monad`)"
+        )
+    )
     f.codom == g.dom ||
-        throw(ArgumentError("the codomain of the first map is not the domain of the " *
-                            "second"))
-    return KleisliMap(f.monad, f.dom, g.codom,
-                      [monad_bind(f.monad, m, g) for m in f.images])
+        throw(
+        ArgumentError(
+            "the codomain of the first map is not the domain of the " *
+                "second"
+        )
+    )
+    return KleisliMap(
+        f.monad, f.dom, g.codom,
+        [monad_bind(f.monad, m, g) for m in f.images]
+    )
 end
 function kleisli_compose(f::KleisliMap, g::KleisliMap, h::KleisliMap, hs::KleisliMap...)
     return kleisli_compose(kleisli_compose(f, g), h, hs...)
@@ -1269,8 +1385,12 @@ and composition because `τ` is a monad morphism.
 """
 function change_monad(τ::MonadMorphism, f::KleisliMap)
     f.monad == τ.source ||
-        throw(MonadMismatchError(:change_monad, τ.source, f.monad,
-                                 "the map is not of the source monad of the morphism"))
+        throw(
+        MonadMismatchError(
+            :change_monad, τ.source, f.monad,
+            "the map is not of the source monad of the morphism"
+        )
+    )
     return KleisliMap(τ.target, f.dom, f.codom, [τ(m) for m in f.images])
 end
 
@@ -1285,17 +1405,25 @@ as the likelihood of an `Experiment`). For a `FiniteKernel` the points are the
 joint states of its domain and codomain (tuples of labels, in `joint_states`
 order). A function becomes a Kleisli map of the [`IdentityMonad`](@ref).
 """
-function kleisli_map(K::AbstractMatrix{<:Real}; dom=1:size(K, 2), codom=1:size(K, 1))
+function kleisli_map(K::AbstractMatrix{<:Real}; dom = 1:size(K, 2), codom = 1:size(K, 1))
     size(K) == (length(codom), length(dom)) ||
-        throw(ArgumentError("a $(size(K, 1))×$(size(K, 2)) matrix for " *
-                            "$(length(codom)) codomain and $(length(dom)) domain points"))
+        throw(
+        ArgumentError(
+            "a $(size(K, 1))×$(size(K, 2)) matrix for " *
+                "$(length(codom)) codomain and $(length(dom)) domain points"
+        )
+    )
     ys = collect(codom)
-    return KleisliMap(DistributionMonad(), collect(dom), ys,
-                      [FiniteDistribution(ys, K[:, j]) for j in axes(K, 2)])
+    return KleisliMap(
+        DistributionMonad(), collect(dom), ys,
+        [FiniteDistribution(ys, K[:, j]) for j in axes(K, 2)]
+    )
 end
 function kleisli_map(k::FiniteKernel)
-    return kleisli_map(kernel_matrix(k); dom=joint_states(k.dom),
-                       codom=joint_states(k.codom))
+    return kleisli_map(
+        kernel_matrix(k); dom = joint_states(k.dom),
+        codom = joint_states(k.codom)
+    )
 end
 function kleisli_map(f::Function, dom::AbstractVector, codom::AbstractVector)
     return KleisliMap(IdentityMonad(), dom, codom, [f(x) for x in dom])
